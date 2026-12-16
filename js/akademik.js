@@ -862,9 +862,9 @@ const InputNilaiSiswa = () => {
             <thead className="bg-gray-50 border-b">
               <tr>
                 <th className="p-3 border-r w-12">No</th>
-                <th className="p-3 border-r text-left">Mata Pelajaran (Terintegrasi Mapel)</th>
+                <th className="p-3 border-r text-center">Mata Pelajaran (Terintegrasi Mapel)</th>
                 <th className="p-3 border-r w-24">Nilai</th>
-                <th className="p-3 border-l text-left">Capaian Kompetensi (Terintegrasi CP/TP)</th>
+                <th className="p-3 border-l text-center">Capaian Kompetensi (Terintegrasi CP/TP)</th>
               </tr>
             </thead>
             <tbody>
@@ -947,9 +947,9 @@ const InputNilaiSiswa = () => {
               <thead>
                 <tr className="bg-gray-100 text-center">
                   <th className="border border-black p-1.5 w-10">No</th>
-                  <th className="border border-black p-1.5 text-left">Mata Pelajaran</th>
+                  <th className="border border-black p-1.5 text-center">Mata Pelajaran</th>
                   <th className="border border-black p-1.5 w-16">Nilai Akhir</th>
-                  <th className="border border-black p-1.5 text-left">Capaian Kompetensi (CP/TP)</th>
+                  <th className="border border-black p-1.5 text-center">Capaian Kompetensi (CP/TP)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1257,9 +1257,9 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
       <div className="bg-gray-200 p-6 rounded-lg flex flex-col items-center">
         <h4 className="font-bold text-gray-700 mb-3 self-start no-print"><i className="fas fa-file-alt text-green-600"></i> Pratinjau Lembar Rapor Resmi A4</h4>
         
-        <div id="printable-a4-area" className="bg-white w-full max-w-[750px] p-10 shadow-xl font-serif text-[11px] leading-relaxed relative border text-black space-y-4">
+        <div id="printable-a4-area" className="bg-white w-full max-w-[750px] p-10 shadow-xl font-serif text-[12px] leading-relaxed relative border text-black space-y-4">
           
-          <div className="grid grid-cols-2 gap-4 border-b border-black pb-3 text-xs">
+          <div className="grid grid-cols-2 gap-4 border-b border-black pb-3 text-[13px]">
             <div className="space-y-1">
               <div><span className="font-semibold">Nama</span> : {namaSiswaRapor}</div>
               <div><span className="font-semibold">NIS/NISN</span> : {siswa ? ((siswa.nis ? siswa.nis + ' / ' : '') + siswa.nisn) : '-'}</div>
@@ -1275,16 +1275,16 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
           </div>
 
           <div className="text-center my-2">
-            <h2 className="font-extrabold text-sm uppercase tracking-wide">LAPORAN HASIL BELAJAR</h2>
+            <h2 className="font-extrabold text-[15px] uppercase tracking-wide">LAPORAN HASIL BELAJAR</h2>
           </div>
 
-          <table className="w-full text-[10px] border border-black">
+          <table className="w-full text-[11px] border border-black">
             <thead>
               <tr className="bg-gray-100 text-center font-bold">
                 <th className="border border-black p-1.5 w-8">No</th>
-                <th className="border border-black p-1.5 w-36 text-left">Mata Pelajaran</th>
+                <th className="border border-black p-1.5 w-36 text-center">Mata Pelajaran</th>
                 <th className="border border-black p-1.5 w-12">Nilai Akhir</th>
-                <th className="border border-black p-1.5 text-left">Capaian Kompetensi</th>
+                <th className="border border-black p-1.5 text-center">Capaian Kompetensi</th>
               </tr>
             </thead>
             <tbody>
@@ -1293,7 +1293,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
                   <td className="border border-black p-1.5 text-center align-top">{item.no}</td>
                   <td className="border border-black p-1.5 font-medium align-top">{item.mapel}</td>
                   <td className="border border-black p-1.5 text-center font-bold align-top">{item.nilai}</td>
-                  <td className="border border-black p-1.5 whitespace-pre-line align-top">{item.capai}</td>
+                  <td className="border border-black p-1.5 whitespace-pre-line align-top text-justify">{item.capai}</td>
                 </tr>
               ))}
             </tbody>
@@ -1301,7 +1301,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
 
           <div className="space-y-3 pt-4">
             <div>
-              <table className="w-full text-[10px] border border-black">
+              <table className="w-full text-[11px] border border-black">
                 <thead>
                   <tr className="bg-gray-100 text-center font-bold">
                     <th className="border border-black p-1 w-10">No</th>
@@ -1321,13 +1321,13 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
               </table>
             </div>
 
-            <div className="w-1/3 border border-black p-2 text-[10px]">
+            <div className="w-1/3 border border-black p-2 text-[11px]">
               <div className="flex justify-between py-0.5 border-b"><span>Sakit</span><span>: {pendukung ? pendukung.sakit : 0} hari</span></div>
               <div className="flex justify-between py-0.5 border-b"><span>Izin</span><span>: {pendukung ? pendukung.izin : 0} hari</span></div>
               <div className="flex justify-between py-0.5"><span>Tanpa Keterangan</span><span>: {pendukung ? pendukung.alpha : 0} hari</span></div>
             </div>
 
-            <div className="border border-black p-2 text-[10px] space-y-1">
+            <div className="border border-black p-2 text-[11px] space-y-1">
               <p className="font-bold uppercase">Catatan Wali Kelas :</p>
               <p className="italic">{pendukung && pendukung.catatan ? `"${pendukung.catatan}"` : '—'}</p>
             </div>
@@ -1339,7 +1339,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
             )}
 
             {/* TANDA TANGAN: KEPALA SEKOLAH POSISINYA LEBIH KE BAWAH */}
-            <div className="flex justify-between gap-2 pt-4 text-[10px] items-start text-center">
+            <div className="flex justify-between gap-2 pt-4 text-[11px] items-start text-center">
               <div className="space-y-12 flex-1 min-w-0">
                 <p>Mengetahui,<br/>Orang Tua/Wali,</p>
                 <p className="font-bold underline">( ................................... )</p>
@@ -1349,7 +1349,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
               {/* lebar kolom mengikuti panjang nama (maks. 60% lebar lembar), nama panjang turun rapi tanpa terpotong */}
               <div className="space-y-3 flex flex-col items-center mt-6 shrink-0 max-w-[60%]">
                 <p>Mengetahui,<br/>Kepala Sekolah,</p>
-                <div className="w-14 h-14 border rounded-full flex items-center justify-center text-[7px] text-white-400 border-white-600">
+                <div className="w-14 h-14">
                   
                 </div>
                 <p className="font-bold underline">{sekolah.kepsek}<br/>NIP. {sekolah.nipKepsek || '-'}</p>
