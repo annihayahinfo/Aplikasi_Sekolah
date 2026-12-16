@@ -17,12 +17,13 @@ const Pengaturan = () => {
   const inp = 'w-full border p-2 rounded mt-1 text-sm';
 
   // ---------------- PROFIL ----------------
-  const [profil, setProfil] = useState({ namaSekolah: '', namaYayasan: '', npsn: '', alamat: '', kota: '', kepsek: '', nipKepsek: '', tahunAjaran: '', tglCetakRapor: '', tglCetakIjazah: '', tglCetakTranskrip: '', ...sekolah });
+  const [profil, setProfil] = useState({ namaSekolah: '', namaYayasan: '', npsn: '', alamat: '', kota: '', kepsek: '', nipKepsek: '', tahunAjaran: '', tglCetakRaporPTS1: '', tglCetakRaporSem1: '', tglCetakRaporPTS2: '', tglCetakRaporSem2: '', tglCetakIjazah: '', tglCetakTranskrip: '', ...sekolah });
   const ubahProfil = (k) => (e) => setProfil({ ...profil, [k]: e.target.value });
   const simpanProfil = () => jalankan(async () => {
     const { logoUrl, ...tanpaLogo } = profil;
-    const bersih = {}; Object.keys(tanpaLogo).forEach((k) => { if (['namaSekolah', 'namaYayasan', 'npsn', 'alamat', 'kota', 'kepsek', 'nipKepsek', 'tahunAjaran', 'tglCetakRapor', 'tglCetakIjazah', 'tglCetakTranskrip'].includes(k)) bersih[k] = tanpaLogo[k]; });
-    await DB.simpanPengaturan(bersih);
+    const bersih = {}; Object.keys(tanpaLogo).forEach((k) => { if (['namaSekolah', 'namaYayasan', 'npsn', 'alamat', 'kota', 'kepsek', 'nipKepsek', 'tahunAjaran', 'tglCetakRaporPTS1', 'tglCetakRaporSem1', 'tglCetakRaporPTS2', 'tglCetakRaporSem2', 'tglCetakIjazah', 'tglCetakTranskrip'].includes(k)) bersih[k] = tanpaLogo[k]; });
+    try { await DB.simpanPengaturan(bersih); }
+    catch (e) { throw new Error(/tidak dikenal/i.test(e.message) ? e.message + ' — backend belum diperbarui. Ganti Database.gs di Apps Script lalu Deploy → Manage deployments → Edit → New version.' : e.message); }
     showAlert('Profil sekolah berhasil disimpan.');
   });
   const unggahLogo = (e) => {
@@ -138,8 +139,8 @@ const Pengaturan = () => {
               <div className="md:col-span-2 border rounded-lg p-3 bg-green-50/50">
                 <p className="text-sm font-semibold text-gray-700"><i className="far fa-calendar-alt mr-1 text-green-700"></i>Tanggal Cetak Dokumen</p>
                 <p className="text-xs text-gray-500 mb-2">Tanggal yang tercantum di atas tanda tangan kepala sekolah/wali kelas. Kosongkan bila ingin memakai tanggal hari ini (rapor/transkrip) atau tanggal ijazah masing-masing siswa (ijazah). Jangan lupa tekan Simpan.</p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {[['tglCetakRapor', 'Tanggal Cetak Rapor'], ['tglCetakIjazah', 'Tanggal Cetak Ijazah'], ['tglCetakTranskrip', 'Tanggal Cetak Transkrip']].map(([k, l]) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {[['tglCetakRaporPTS1', 'Cetak Rapor PTS 1'], ['tglCetakRaporSem1', 'Cetak Rapor Semester 1'], ['tglCetakRaporPTS2', 'Cetak Rapor PTS 2'], ['tglCetakRaporSem2', 'Cetak Rapor Semester 2'], ['tglCetakIjazah', 'Cetak Ijazah'], ['tglCetakTranskrip', 'Cetak Transkrip']].map(([k, l]) => (
                     <div key={k}>
                       <label className="text-xs text-gray-600">{l}</label>
                       <div className="flex gap-1"><input type="date" value={profil[k] || ''} onChange={ubahProfil(k)} className={inp} />

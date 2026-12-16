@@ -978,7 +978,7 @@ const InputNilaiSiswa = () => {
               <p className="underline font-bold">( ................................... )</p>
             </div>
             <div className="text-center">
-              <p>{sekolah.kota}, {tglCetak(sekolah, 'tglCetakRapor')}</p>
+              <p>{sekolah.kota}, {tglCetak(sekolah, String(selectedPeriode).includes('PTS 1') ? 'tglCetakRaporPTS1' : 'tglCetakRaporPTS2')}</p>
               <p>Wali Kelas,</p>
               <br/><br/><br/>
               <p className="font-bold underline">{rombel ? rombel.wali : '...................'}</p>
@@ -1268,7 +1268,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
             </div>
             <div className="space-y-1 text-left-6">
               <div><span className="font-semibold">Kelas</span> : {kelasRapor}</div>
-              <div><span className="font-semibold">Fase</span> : C</div>
+              <div><span className="font-semibold">Fase</span> : {tingkat >= 5 ? 'C' : tingkat >= 3 ? 'B' : tingkat >= 1 ? 'A' : '-'}</div>
               <div><span className="font-semibold">Semester</span> : {semesterRapor.includes('1') ? '1' : '2'}</div>
               <div><span className="font-semibold">Tahun Pelajaran</span> : {sekolah.tahunAjaran}</div>
             </div>
@@ -1356,7 +1356,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
               </div>
 
               <div className="space-y-12 flex-1 min-w-0">
-                <p>{sekolah.kota}, {tglCetak(sekolah, 'tglCetakRapor')}<br/>Wali Kelas,</p>
+                <p>{sekolah.kota}, {tglCetak(sekolah, semesterRapor.includes('Semester 1') ? 'tglCetakRaporSem1' : 'tglCetakRaporSem2')}<br/>Wali Kelas,</p>
                 <p className="font-bold underline">{wali}<br/>NIP. {waliGuru && waliGuru.nip ? waliGuru.nip : '-'}</p>
               </div>
             </div>
