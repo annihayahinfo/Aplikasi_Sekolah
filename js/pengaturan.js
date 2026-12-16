@@ -17,11 +17,11 @@ const Pengaturan = () => {
   const inp = 'w-full border p-2 rounded mt-1 text-sm';
 
   // ---------------- PROFIL ----------------
-  const [profil, setProfil] = useState({ namaSekolah: '', namaYayasan: '', npsn: '', alamat: '', kota: '', kepsek: '', nipKepsek: '', tahunAjaran: '', ...sekolah });
+  const [profil, setProfil] = useState({ namaSekolah: '', namaYayasan: '', npsn: '', alamat: '', kota: '', kepsek: '', nipKepsek: '', tahunAjaran: '', tglCetakRapor: '', tglCetakIjazah: '', tglCetakTranskrip: '', ...sekolah });
   const ubahProfil = (k) => (e) => setProfil({ ...profil, [k]: e.target.value });
   const simpanProfil = () => jalankan(async () => {
     const { logoUrl, ...tanpaLogo } = profil;
-    const bersih = {}; Object.keys(tanpaLogo).forEach((k) => { if (['namaSekolah', 'namaYayasan', 'npsn', 'alamat', 'kota', 'kepsek', 'nipKepsek', 'tahunAjaran'].includes(k)) bersih[k] = tanpaLogo[k]; });
+    const bersih = {}; Object.keys(tanpaLogo).forEach((k) => { if (['namaSekolah', 'namaYayasan', 'npsn', 'alamat', 'kota', 'kepsek', 'nipKepsek', 'tahunAjaran', 'tglCetakRapor', 'tglCetakIjazah', 'tglCetakTranskrip'].includes(k)) bersih[k] = tanpaLogo[k]; });
     await DB.simpanPengaturan(bersih);
     showAlert('Profil sekolah berhasil disimpan.');
   });
@@ -135,6 +135,19 @@ const Pengaturan = () => {
               <div><label className="text-sm text-gray-600">Tahun Ajaran Aktif</label><input value={profil.tahunAjaran} onChange={ubahProfil('tahunAjaran')} placeholder="2026/2027" className={inp} /></div>
               <div className="md:col-span-2"><label className="text-sm text-gray-600">Alamat (untuk Kop)</label><input value={profil.alamat} onChange={ubahProfil('alamat')} className={inp} /></div>
               <div><label className="text-sm text-gray-600">Kota (untuk tanda tangan)</label><input value={profil.kota} onChange={ubahProfil('kota')} className={inp} /></div>
+              <div className="md:col-span-2 border rounded-lg p-3 bg-green-50/50">
+                <p className="text-sm font-semibold text-gray-700"><i className="far fa-calendar-alt mr-1 text-green-700"></i>Tanggal Cetak Dokumen</p>
+                <p className="text-xs text-gray-500 mb-2">Tanggal yang tercantum di atas tanda tangan kepala sekolah/wali kelas. Kosongkan bila ingin memakai tanggal hari ini (rapor/transkrip) atau tanggal ijazah masing-masing siswa (ijazah). Jangan lupa tekan Simpan.</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {[['tglCetakRapor', 'Tanggal Cetak Rapor'], ['tglCetakIjazah', 'Tanggal Cetak Ijazah'], ['tglCetakTranskrip', 'Tanggal Cetak Transkrip']].map(([k, l]) => (
+                    <div key={k}>
+                      <label className="text-xs text-gray-600">{l}</label>
+                      <div className="flex gap-1"><input type="date" value={profil[k] || ''} onChange={ubahProfil(k)} className={inp} />
+                        {profil[k] && <button type="button" onClick={() => setProfil({ ...profil, [k]: '' })} className="mt-1 px-2 text-xs text-red-600 border border-red-200 rounded hover:bg-red-50" title="Kosongkan">×</button>}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
               <div className="md:col-span-2">
                 <label className="text-sm text-gray-600">Unggah Logo Sekolah (Kop Surat)</label>
                 <input type="file" accept="image/*" onChange={unggahLogo} className="w-full border p-2 rounded mt-1 text-sm bg-gray-50" />

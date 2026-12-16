@@ -1,3 +1,6 @@
+// Tanggal cetak dokumen dari Pengaturan (rapor / ijazah / transkrip). Kosong → pakai cadangan, lalu tanggal hari ini.
+const tglCetak = (sekolah, kunci, cadangan) => (sekolah && sekolah[kunci] ? tanggalPanjang(sekolah[kunci]) : (cadangan || tanggalHariIni()));
+
 // ===== Modul Akademik: Data Siswa, Data Guru, Nilai, Leger, Rapor, Kelulusan =====
 
 // Daftar lulusan = siswa kelas 6 / berstatus Lulus, digabung dengan nilai & nomor ijazah (tabel Lulusan).
@@ -975,7 +978,7 @@ const InputNilaiSiswa = () => {
               <p className="underline font-bold">( ................................... )</p>
             </div>
             <div className="text-center">
-              <p>{sekolah.kota}, {tanggalHariIni()}</p>
+              <p>{sekolah.kota}, {tglCetak(sekolah, 'tglCetakRapor')}</p>
               <p>Wali Kelas,</p>
               <br/><br/><br/>
               <p className="font-bold underline">{rombel ? rombel.wali : '...................'}</p>
@@ -1353,7 +1356,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
               </div>
 
               <div className="space-y-12 flex-1 min-w-0">
-                <p>{sekolah.kota}, {tanggalHariIni()}<br/>Wali Kelas,</p>
+                <p>{sekolah.kota}, {tglCetak(sekolah, 'tglCetakRapor')}<br/>Wali Kelas,</p>
                 <p className="font-bold underline">{wali}<br/>NIP. {waliGuru && waliGuru.nip ? waliGuru.nip : '-'}</p>
               </div>
             </div>
@@ -1529,7 +1532,7 @@ const ArsipLulusan = () => {
             {/* TANDA TANGAN KEPALA SEKOLAH DENGAN TANGGAL TERBIT DI ATASNYA */}
             <div className="mt-16 flex justify-end pt-4 text-xs">
               <div className="text-center">
-                <p>{sekolah.kota}, {tanggalPanjang(selectedArsip.tglIjazah) || tanggalHariIni()}</p>
+                <p>{sekolah.kota}, {tglCetak(sekolah, 'tglCetakIjazah', tanggalPanjang(selectedArsip.tglIjazah))}</p>
                 <p>Kepala SDIT Annihayah,</p>
                 <br/><br/><br/>
                 <p className="font-bold underline">{sekolah.kepsek}</p>
@@ -1604,7 +1607,7 @@ const ArsipLulusan = () => {
             {/* TANDA TANGAN KEPALA SEKOLAH DENGAN TANGGAL TERBIT DI ATASNYA */}
             <div className="mt-16 flex justify-end pt-4 text-xs">
               <div className="text-center">
-                <p>{sekolah.kota}, {tanggalPanjang(selectedArsip.tglIjazah) || tanggalHariIni()}</p>
+                <p>{sekolah.kota}, {tglCetak(sekolah, 'tglCetakTranskrip', tanggalPanjang(selectedArsip.tglIjazah))}</p>
                 <p>Kepala SDIT Annihayah,</p>
                 <br/><br/><br/>
                 <p className="font-bold underline">{sekolah.kepsek}</p>
