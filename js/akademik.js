@@ -1291,7 +1291,7 @@ const Leger = () => {
 
 // Lembar rapor A4 (Semester 1 / Semester 2). Dipakai oleh Cetak Rapor dan pratinjau langsung di Input Nilai.
 // Ukuran huruf nama pejabat pada tanda tangan: makin panjang nama, makin kecil (tidak terpotong / tidak turun baris)
-const ukuranNamaTtd = (s) => { const n = String(s || '').length; return n <= 30 ? 12 : n <= 38 ? 11 : n <= 46 ? 10 : n <= 56 ? 9 : 8; };
+const ukuranNamaTtd = (s) => { const n = String(s || '').length; return n <= 40 ? 12 : n <= 48 ? 11 : n <= 56 ? 10 : n <= 66 ? 9 : 8; };
 
 // Satu baris profil: label berlebar tetap agar tanda titik dua (:) sejajar
 const BarisProfil = ({ l, v, w }) => (
@@ -1408,12 +1408,12 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
               <div className="space-y-3 flex flex-col items-center mt-6 whitespace-nowrap">
                 <p>Mengetahui,<br/>Kepala Sekolah,</p>
                 <div className="w-14 h-14"></div>
-                <p className="font-bold underline" style={{ fontSize: ukuranNamaTtd(sekolah.kepsek) + 'px' }}>{sekolah.kepsek}<br/>NUPTK. {sekolah.nipKepsek || '-'}</p>
+                <p className="font-bold" style={{ fontSize: ukuranNamaTtd(sekolah.kepsek) + 'px' }}>{sekolah.kepsek}<br/>NUPTK. {sekolah.nipKepsek || '-'}</p>
               </div>
 
               <div className="space-y-12 whitespace-nowrap" style={{ justifySelf: 'end' }}>
                 <p>{sekolah.kota}, {tglCetak(sekolah, semesterRapor.includes('Semester 1') ? 'tglCetakRaporSem1' : 'tglCetakRaporSem2')}<br/>Wali Kelas,</p>
-                <p className="font-bold underline" style={{ fontSize: ukuranNamaTtd(wali) + 'px' }}>{wali}<br/>NUPTK. {waliGuru && waliGuru.nip ? waliGuru.nip : '-'}</p>
+                <p className="font-bold" style={{ fontSize: ukuranNamaTtd(wali) + 'px' }}>{wali}<br/>NUPTK. {waliGuru && waliGuru.nip ? waliGuru.nip : '-'}</p>
               </div>
             </div>
 
