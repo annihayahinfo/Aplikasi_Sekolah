@@ -908,9 +908,9 @@ const InputNilaiSiswa = () => {
             <thead className="bg-gray-50 border-b">
               <tr>
                 <th className="p-3 border-r w-12">No</th>
-                <th className="p-3 border-r text-left">Mata Pelajaran (Terintegrasi Mapel)</th>
+                <th className="p-3 border-r text-center">Mata Pelajaran (Terintegrasi Mapel)</th>
                 <th className="p-3 border-r w-24">Nilai</th>
-                <th className="p-3 border-l text-left">Capaian Kompetensi (Terintegrasi CP/TP)</th>
+                <th className="p-3 border-l text-center">Capaian Kompetensi (Terintegrasi CP/TP)</th>
               </tr>
             </thead>
             <tbody>
@@ -993,9 +993,9 @@ const InputNilaiSiswa = () => {
               <thead>
                 <tr className="bg-gray-100 text-center">
                   <th className="border border-black p-1.5 w-10">No</th>
-                  <th className="border border-black p-1.5 text-left">Mata Pelajaran</th>
+                  <th className="border border-black p-1.5 text-center">Mata Pelajaran</th>
                   <th className="border border-black p-1.5 w-16">Nilai Akhir</th>
-                  <th className="border border-black p-1.5 text-left">Capaian Kompetensi (CP/TP)</th>
+                  <th className="border border-black p-1.5 text-center">Capaian Kompetensi (CP/TP)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1341,9 +1341,9 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
             <thead>
               <tr className="bg-gray-100 text-center font-bold">
                 <th className="border border-black p-1.5 w-8">No</th>
-                <th className="border border-black p-1.5 w-36 text-left">Mata Pelajaran</th>
+                <th className="border border-black p-1.5 w-36 text-center">Mata Pelajaran</th>
                 <th className="border border-black p-1.5 w-12">Nilai Akhir</th>
-                <th className="border border-black p-1.5 text-left">Capaian Kompetensi</th>
+                <th className="border border-black p-1.5 text-center">Capaian Kompetensi</th>
               </tr>
             </thead>
             <tbody>
@@ -1364,9 +1364,9 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
                 <thead>
                   <tr className="bg-gray-100 text-center font-bold">
                     <th className="border border-black p-1 w-10">No</th>
-                    <th className="border border-black p-1 text-left w-40">Kegiatan Ekstrakurikuler</th>
+                    <th className="border border-black p-1 text-center w-40">Kegiatan Ekstrakurikuler</th>
                     <th className="border border-black p-1 w-20">Predikat</th>
-                    <th className="border border-black p-1 text-left">Keterangan</th>
+                    <th className="border border-black p-1 text-center">Keterangan</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1461,7 +1461,7 @@ const CetakRapor = () => {
       <div className="bg-white p-6 rounded-lg shadow-sm border no-print">
         <div className="flex justify-between items-center mb-4 pb-2 border-b">
           <h3 className="font-bold text-gray-700">Pusat Cetak Rapor Semester</h3>
-          <button onClick={() => cetakDokumenBersih('printable-a4-area', { footer: `${sekolah.namaSekolah} · Tahun Ajaran ${sekolah.tahunAjaran}` })} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-2 shadow-sm">
+          <button onClick={() => cetakDokumenBersih('printable-a4-area', { footer: `${sekolah.namaSekolah} | ${sekolah.Kelas} | ${sekolah.tahunAjaran}` }})} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-2 shadow-sm">
             <i className="fas fa-print"></i> Cetak Rapor Resmi A4 (PDF)
           </button>
         </div>
