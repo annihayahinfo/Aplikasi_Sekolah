@@ -862,9 +862,9 @@ const InputNilaiSiswa = () => {
             <thead className="bg-gray-50 border-b">
               <tr>
                 <th className="p-3 border-r w-12">No</th>
-                <th className="p-3 border-r text-left">Mata Pelajaran (Terintegrasi Mapel)</th>
+                <th className="p-3 border-r text-center">Mata Pelajaran (Terintegrasi Mapel)</th>
                 <th className="p-3 border-r w-24">Nilai</th>
-                <th className="p-3 border-l text-left">Capaian Kompetensi (Terintegrasi CP/TP)</th>
+                <th className="p-3 border-l text-center">Capaian Kompetensi (Terintegrasi CP/TP)</th>
               </tr>
             </thead>
             <tbody>
@@ -947,9 +947,9 @@ const InputNilaiSiswa = () => {
               <thead>
                 <tr className="bg-gray-100 text-center">
                   <th className="border border-black p-1.5 w-10">No</th>
-                  <th className="border border-black p-1.5 text-left">Mata Pelajaran</th>
+                  <th className="border border-black p-1.5 text-center">Mata Pelajaran</th>
                   <th className="border border-black p-1.5 w-16">Nilai Akhir</th>
-                  <th className="border border-black p-1.5 text-left">Capaian Kompetensi (CP/TP)</th>
+                  <th className="border border-black p-1.5 text-center">Capaian Kompetensi (CP/TP)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1354,7 +1354,8 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
               </div>
               
               {/* Kolom Kepala Sekolah Diberi Jarak Atas (mt-6) agar lebih ke bawah dibanding Wali Kelas & Orang Tua */}
-              {/* panjang kolom mengikuti panjang nama (maks. 60% lebar lembar), nama panjang kecilkan huruf rapi tanpa terpotong */}
+              {/* panjang kolom mengikuti panjang nama (maks. 60% lebar lembar), makin panjang nama, makin kecil (tidak terpotong / tidak turun baris) */}
+              {/* Kolom Kepala Sekolah, kolom Wali Kelas , dan Orang Tua tetapkan agar selalu rata kiri dan kanan  */}
               <div className="space-y-3 flex flex-col items-center mt-6 shrink-0 max-w-[60%] whitespace-nowrap">
                 <p>Mengetahui,<br/>Kepala Sekolah,</p>
                 <div className="w-14 h-14">
