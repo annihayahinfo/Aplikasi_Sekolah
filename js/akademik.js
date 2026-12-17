@@ -4,13 +4,13 @@ const cetakDokumenBersih = (idElemen, opsi) => {
   if (!el) { window.print(); return; }
   const w = window.open('', '_blank');
   if (!w) { showAlert('Pop-up diblokir peramban. Izinkan pop-up untuk situs ini, lalu coba lagi.', 'error'); return; }
-  const o = Object.assign({ margin: '12mm 10mm 16mm', footer: el.getAttribute('data-footer') || '', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
+  const o = Object.assign({ margin: '14mm 12mm 18mm', footer: el.getAttribute('data-footer') || '', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
   const klon = el.cloneNode(true);
   klon.removeAttribute('id');
   klon.classList.add('dok-cetak');
   const cssKhusus = '@page { size: ' + o.ukuran + '; margin: ' + o.margin + ';' +
-    (o.footer ? ' @bottom-left { content: ' + JSON.stringify(o.footer) + '; font: 8.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' +
-      ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 8.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '') + ' }' +
+    (o.footer ? ' @bottom-left { content: ' + JSON.stringify(o.footer) + '; font: 9.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' +
+      ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 9.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '') + ' }' +
     ' html, body { margin: 0; background: #fff; font-family: ' + o.font + '; }' +
     ' .dok-cetak { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; font-family: ' + o.font + ' !important; }' +
     ' .dok-cetak tr, .dok-cetak .rapor-blok { break-inside: avoid; page-break-inside: avoid; }' +
@@ -966,7 +966,7 @@ const InputNilaiSiswa = () => {
       <div className="bg-gray-200 p-6 rounded-lg flex flex-col items-center">
         <h4 className="font-bold text-gray-700 mb-3 self-start"><i className="fas fa-eye text-blue-600"></i> Live Pratinjau Dokumen ({selectedPeriode})</h4>
         
-        <div id="printable-a4-area" data-footer={`${currentSiswaData.nama} | Kelas ${String(selectedKelas).split(' - ')[0]} | ${sekolah.namaSekolah} |${sekolah.tahunAjaran}`} className="bg-white w-full max-w-[750px] p-10 shadow-lg font-serif text-xs leading-relaxed relative border text-black space-y-4" style={{ fontFamily: "'Times New Roman', Times, 'Liberation Serif', serif" }}>
+        <div id="printable-a4-area" data-footer={`${currentSiswaData.nama} | Kelas ${String(selectedKelas).split(' - ')[0]} | ${sekolah.namaSekolah} | ${sekolah.tahunAjaran}`} className="bg-white w-full max-w-[750px] p-10 shadow-lg font-serif text-xs leading-relaxed relative border text-black space-y-4" style={{ fontFamily: "'Times New Roman', Times, 'Liberation Serif', serif" }}>
           
           <div className="text-center border-b-2 border-black pb-3">
             <h2 className="font-bold text-sm uppercase tracking-wider">
@@ -1291,7 +1291,7 @@ const Leger = () => {
 
 // Lembar rapor A4 (Semester 1 / Semester 2). Dipakai oleh Cetak Rapor dan pratinjau langsung di Input Nilai.
 // Ukuran huruf nama pejabat pada tanda tangan: makin panjang nama, makin kecil (tidak terpotong / tidak turun baris)
-const ukuranNamaTtd = (s) => { const n = String(s || '').length; return n <= 30 ? 11 : n <= 38 ? 10 : n <= 46 ? 9 : n <= 56 ? 8 : 7; };
+const ukuranNamaTtd = (s) => { const n = String(s || '').length; return n <= 30 ? 12 : n <= 38 ? 11 : n <= 46 ? 10 : n <= 56 ? 9 : 8; };
 
 // Satu baris profil: label berlebar tetap agar tanda titik dua (:) sejajar
 const BarisProfil = ({ l, v, w }) => (
@@ -1316,16 +1316,16 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
       <div className="bg-gray-200 p-6 rounded-lg flex flex-col items-center">
         <h4 className="font-bold text-gray-700 mb-3 self-start no-print"><i className="fas fa-file-alt text-green-600"></i> Pratinjau Lembar Rapor Resmi A4</h4>
         
-        <div id="printable-a4-area" data-footer={`${namaSiswaRapor} | Kelas ${String(kelasRapor).split(' - ')[0]} | ${sekolah.namaSekolah} | Tahun Ajaran ${sekolah.tahunAjaran}`} className="bg-white w-full max-w-[750px] p-10 shadow-xl font-serif text-[12px] leading-relaxed relative border text-black space-y-4" style={{ fontFamily: "'Times New Roman', Times, 'Liberation Serif', serif" }}>
+        <div id="printable-a4-area" data-footer={`${namaSiswaRapor} | Kelas ${String(kelasRapor).split(' - ')[0]} | ${sekolah.namaSekolah} | ${sekolah.tahunAjaran}`} className="bg-white w-full max-w-[750px] p-10 shadow-xl font-serif text-[13px] leading-relaxed relative border text-black space-y-5" style={{ fontFamily: "'Times New Roman', Times, 'Liberation Serif', serif" }}>
           
-          <div className="rapor-blok flex justify-between gap-6 border-b border-black pb-3 text-[13px]">
-            <div className="space-y-1 flex-1 min-w-0 text-justify">
+          <div className="rapor-blok flex justify-between gap-6 border-b border-black pb-3 text-[14px]">
+            <div className="space-y-1.5 flex-1 min-w-0 text-justify">
               <BarisProfil l="Nama" v={namaSiswaRapor} w="6.5rem" />
               <BarisProfil l="NIS/NISN" v={siswa ? ((siswa.nis ? siswa.nis + ' / ' : '') + siswa.nisn) : '-'} w="6.5rem" />
               <BarisProfil l="Nama Sekolah" v="SDIT ANNIHAYAH" w="6.5rem" />
               <BarisProfil l="Alamat" v={sekolah.alamat} w="6.5rem" />
             </div>
-            <div className="space-y-1 shrink-0">
+            <div className="space-y-1.5 shrink-0">
               <BarisProfil l="Kelas" v={kelasRapor} w="7.5rem" />
               <BarisProfil l="Fase" v={tingkat >= 5 ? 'C' : tingkat >= 3 ? 'B' : tingkat >= 1 ? 'A' : '-'} w="7.5rem" />
               <BarisProfil l="Semester" v={semesterRapor.includes('1') ? '1' : '2'} w="7.5rem" />
@@ -1334,71 +1334,71 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
           </div>
 
           <div className="rapor-judul text-center my-2">
-            <h2 className="font-extrabold text-[15px] uppercase tracking-wide">LAPORAN HASIL BELAJAR</h2>
+            <h2 className="font-extrabold text-[16px] uppercase tracking-wide">LAPORAN HASIL BELAJAR</h2>
           </div>
 
-          <table className="w-full text-[11px] border border-black">
+          <table className="w-full text-[12px] border border-black">
             <thead>
               <tr className="bg-gray-100 text-center font-bold">
-                <th className="border border-black p-1.5 w-8">No</th>
-                <th className="border border-black p-1.5 w-36 text-center">Mata Pelajaran</th>
-                <th className="border border-black p-1.5 w-12">Nilai Akhir</th>
-                <th className="border border-black p-1.5 text-center">Capaian Kompetensi</th>
+                <th className="border border-black p-2 w-8">No</th>
+                <th className="border border-black p-2 w-36 text-center">Mata Pelajaran</th>
+                <th className="border border-black p-2 w-12">Nilai Akhir</th>
+                <th className="border border-black p-2 text-center">Capaian Kompetensi</th>
               </tr>
             </thead>
             <tbody>
               {daftarRaporMapel.map((item) => (
                 <tr key={item.no}>
-                  <td className="border border-black p-1.5 text-center align-top">{item.no}</td>
-                  <td className="border border-black p-1.5 font-medium align-top">{item.mapel}</td>
-                  <td className="border border-black p-1.5 text-center font-bold align-top">{item.nilai}</td>
-                  <td className="border border-black p-1.5 whitespace-pre-line align-top text-justify">{item.capai}</td>
+                  <td className="border border-black p-2 text-center align-top">{item.no}</td>
+                  <td className="border border-black p-2 font-medium align-top">{item.mapel}</td>
+                  <td className="border border-black p-2 text-center font-bold align-top">{item.nilai}</td>
+                  <td className="border border-black p-2 whitespace-pre-line align-top text-justify">{item.capai}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
-          <div className="space-y-3 pt-4">
+          <div className="space-y-3 pt-6">
             <div className="rapor-blok">
-              <table className="w-full text-[11px] border border-black">
+              <table className="w-full text-[12px] border border-black">
                 <thead>
                   <tr className="bg-gray-100 text-center font-bold">
-                    <th className="border border-black p-1 w-10">No</th>
-                    <th className="border border-black p-1 text-center w-40">Kegiatan Ekstrakurikuler</th>
-                    <th className="border border-black p-1 w-20">Predikat</th>
-                    <th className="border border-black p-1 text-center">Keterangan</th>
+                    <th className="border border-black p-1.5 w-10">No</th>
+                    <th className="border border-black p-1.5 text-center w-40">Kegiatan Ekstrakurikuler</th>
+                    <th className="border border-black p-1.5 w-20">Predikat</th>
+                    <th className="border border-black p-1.5 text-center">Keterangan</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td className="border border-black p-1 text-center">1</td>
-                    <td className="border border-black p-1 font-medium">{pendukung && pendukung.ekskul ? pendukung.ekskul : '-'}</td>
-                    <td className="border border-black p-1 text-center font-bold">{pendukung && pendukung.predikat ? pendukung.predikat : '-'}</td>
-                    <td className="border border-black p-1">{pendukung ? pendukung.ketEkskul : ''}</td>
+                    <td className="border border-black p-1.5 text-center">1</td>
+                    <td className="border border-black p-1.5 font-medium">{pendukung && pendukung.ekskul ? pendukung.ekskul : '-'}</td>
+                    <td className="border border-black p-1.5 text-center font-bold">{pendukung && pendukung.predikat ? pendukung.predikat : '-'}</td>
+                    <td className="border border-black p-1.5">{pendukung ? pendukung.ketEkskul : ''}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            <div className="rapor-blok w-1/3 border border-black p-2 text-[11px]">
-              <div className="flex justify-between py-0.5 border-b"><span>Sakit</span><span>: {pendukung ? pendukung.sakit : 0} hari</span></div>
-              <div className="flex justify-between py-0.5 border-b"><span>Izin</span><span>: {pendukung ? pendukung.izin : 0} hari</span></div>
-              <div className="flex justify-between py-0.5"><span>Tanpa Keterangan</span><span>: {pendukung ? pendukung.alpha : 0} hari</span></div>
+            <div className="rapor-blok w-1/3 border border-black p-2 text-[12px]">
+              <div className="flex justify-between py-1 border-b"><span>Sakit</span><span>: {pendukung ? pendukung.sakit : 0} hari</span></div>
+              <div className="flex justify-between py-1 border-b"><span>Izin</span><span>: {pendukung ? pendukung.izin : 0} hari</span></div>
+              <div className="flex justify-between py-1"><span>Tanpa Keterangan</span><span>: {pendukung ? pendukung.alpha : 0} hari</span></div>
             </div>
 
-            <div className="rapor-blok border border-black p-2 text-[11px] space-y-1">
+            <div className="rapor-blok border border-black p-2 text-[12px] space-y-1.5">
               <p className="font-bold uppercase">Catatan Wali Kelas :</p>
               <p className="italic">{pendukung && pendukung.catatan ? `"${pendukung.catatan}"` : '—'}</p>
             </div>
 
             {semesterRapor.includes('Semester 2') && (
-              <div className="rapor-blok font-bold text-center border border-black p-1.5 bg-gray-50">
+              <div className="rapor-blok font-bold text-center border border-black p-2 bg-gray-50">
                 Keterangan Kenaikan Kelas : {keteranganKenaikan}
               </div>
             )}
 
             {/* TANDA TANGAN: KEPALA SEKOLAH POSISINYA LEBIH KE BAWAH */}
-            <div className="rapor-blok pt-4 text-[11px] text-center" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'start', columnGap: '8px' }}>
+            <div className="rapor-blok pt-6 text-[12px] text-center" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'start', columnGap: '8px' }}>
               {/* kiri: rata kiri margin · tengah: kepala sekolah · kanan: rata kanan margin */}
               <div className="space-y-12 whitespace-nowrap" style={{ justifySelf: 'start' }}>
                 <p>Mengetahui,<br/>Orang Tua/Wali,</p>
