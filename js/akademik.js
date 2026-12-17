@@ -1,3 +1,30 @@
+// Cetak dokumen di jendela bersih (tanpa tata letak aplikasi): halaman dapat lebih dari satu dan tabel/blok tidak terpotong di tengah.
+const cetakDokumenBersih = (idElemen, opsi) => {
+  const el = document.getElementById(idElemen);
+  if (!el) { window.print(); return; }
+  const w = window.open('', '_blank');
+  if (!w) { showAlert('Pop-up diblokir peramban. Izinkan pop-up untuk situs ini, lalu coba lagi.', 'error'); return; }
+  const o = Object.assign({ margin: '12mm 10mm', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
+  const klon = el.cloneNode(true);
+  klon.removeAttribute('id');
+  klon.classList.add('dok-cetak');
+  w.document.open();
+  w.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Cetak Dokumen</title>' +
+    '<style>@page { size: ' + o.ukuran + '; margin: ' + o.margin + '; }' +
+    ' html, body { margin: 0; background: #fff; font-family: ' + o.font + '; }' +
+    ' .dok-cetak { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; }' +
+    ' .dok-cetak tr, .dok-cetak .rapor-blok { break-inside: avoid; page-break-inside: avoid; }' +
+    ' .dok-cetak thead { display: table-header-group; } .dok-cetak .rapor-judul { break-after: avoid; page-break-after: avoid; }' +
+    ' * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }</style></head><body>' + klon.outerHTML + '</body></html>');
+  w.document.close();
+  // Tailwind & ikon dimuat setelah isi tampil; cetak dijalankan begitu gaya siap (atau gagal dimuat)
+  let sudah = false;
+  const cetak = () => { if (sudah) return; sudah = true; setTimeout(() => { w.focus(); w.print(); }, 600); };
+  const fa = w.document.createElement('link'); fa.rel = 'stylesheet'; fa.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'; w.document.head.appendChild(fa);
+  const tw = w.document.createElement('script'); tw.src = 'https://cdn.tailwindcss.com/3.4.17'; tw.onload = cetak; tw.onerror = cetak; w.document.head.appendChild(tw);
+  setTimeout(cetak, 6000);
+};
+
 // Tanggal cetak dokumen dari Pengaturan (rapor / ijazah / transkrip). Kosong → pakai cadangan, lalu tanggal hari ini.
 const tglCetak = (sekolah, kunci, cadangan) => (sekolah && sekolah[kunci] ? tanggalPanjang(sekolah[kunci]) : (cadangan || tanggalHariIni()));
 
@@ -826,7 +853,7 @@ const InputNilaiSiswa = () => {
       <div className="bg-white p-6 rounded-lg shadow-sm border">
         <div className="flex justify-between items-center mb-4 pb-2 border-b">
           <h3 className="font-bold text-gray-700">Input Nilai Seluruh Mata Pelajaran & Capaian (CP/TP)</h3>
-          {!pengampuSaja && <button onClick={() => window.print()} className="border border-green-600 text-green-700 hover:bg-green-50 px-3 py-1.5 rounded text-sm flex items-center gap-1.5 font-medium">
+          {!pengampuSaja && <button onClick={() => cetakDokumenBersih('printable-a4-area')} className="border border-green-600 text-green-700 hover:bg-green-50 px-3 py-1.5 rounded text-sm flex items-center gap-1.5 font-medium">
             <i className="fas fa-print"></i> Cetak Dokumen A4
           </button>}
         </div>
@@ -862,9 +889,9 @@ const InputNilaiSiswa = () => {
             <thead className="bg-gray-50 border-b">
               <tr>
                 <th className="p-3 border-r w-12">No</th>
-                <th className="p-3 border-r text-center">Mata Pelajaran (Terintegrasi Mapel)</th>
+                <th className="p-3 border-r text-left">Mata Pelajaran (Terintegrasi Mapel)</th>
                 <th className="p-3 border-r w-24">Nilai</th>
-                <th className="p-3 border-l text-center">Capaian Kompetensi (Terintegrasi CP/TP)</th>
+                <th className="p-3 border-l text-left">Capaian Kompetensi (Terintegrasi CP/TP)</th>
               </tr>
             </thead>
             <tbody>
@@ -947,9 +974,9 @@ const InputNilaiSiswa = () => {
               <thead>
                 <tr className="bg-gray-100 text-center">
                   <th className="border border-black p-1.5 w-10">No</th>
-                  <th className="border border-black p-1.5 text-center">Mata Pelajaran</th>
+                  <th className="border border-black p-1.5 text-left">Mata Pelajaran</th>
                   <th className="border border-black p-1.5 w-16">Nilai Akhir</th>
-                  <th className="border border-black p-1.5 text-center">Capaian Kompetensi (CP/TP)</th>
+                  <th className="border border-black p-1.5 text-left">Capaian Kompetensi (CP/TP)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1247,6 +1274,11 @@ const Leger = () => {
 // Ukuran huruf nama pejabat pada tanda tangan: makin panjang nama, makin kecil (tidak terpotong / tidak turun baris)
 const ukuranNamaTtd = (s) => { const n = String(s || '').length; return n <= 30 ? 11 : n <= 38 ? 10 : n <= 46 ? 9 : n <= 56 ? 8 : 7; };
 
+// Satu baris profil: label berlebar tetap agar tanda titik dua (:) sejajar
+const BarisProfil = ({ l, v, w }) => (
+  <div className="flex"><span className="font-semibold shrink-0" style={{ width: w }}>{l}</span><span className="shrink-0" style={{ width: '0.9rem' }}>:</span><span className="flex-1 min-w-0">{v}</span></div>
+);
+
 const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, wali, waliGuru }) => {
   const kelasRapor = kelas;
   const semesterRapor = semester;
@@ -1269,16 +1301,16 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
           
           <div className="rapor-blok grid grid-cols-2 gap-4 border-b border-black pb-3 text-[13px]">
             <div className="space-y-1">
-              <div><span className="font-semibold">Nama</span> : {namaSiswaRapor}</div>
-              <div><span className="font-semibold">NIS/NISN</span> : {siswa ? ((siswa.nis ? siswa.nis + ' / ' : '') + siswa.nisn) : '-'}</div>
-              <div><span className="font-semibold">Nama Sekolah</span> : SDIT ANNIHAYAH</div>
-              <div><span className="font-semibold">Alamat</span> : {sekolah.alamat}</div>
+              <BarisProfil l="Nama" v={namaSiswaRapor} w="6.5rem" />
+              <BarisProfil l="NIS/NISN" v={siswa ? ((siswa.nis ? siswa.nis + ' / ' : '') + siswa.nisn) : '-'} w="6.5rem" />
+              <BarisProfil l="Nama Sekolah" v="SDIT ANNIHAYAH" w="6.5rem" />
+              <BarisProfil l="Alamat" v={sekolah.alamat} w="6.5rem" />
             </div>
-            <div className="space-y-1 text-left-6">
-              <div><span className="font-semibold">Kelas</span> : {kelasRapor}</div>
-              <div><span className="font-semibold">Fase</span> : {tingkat >= 5 ? 'C' : tingkat >= 3 ? 'B' : tingkat >= 1 ? 'A' : '-'}</div>
-              <div><span className="font-semibold">Semester</span> : {semesterRapor.includes('1') ? '1' : '2'}</div>
-              <div><span className="font-semibold">Tahun Pelajaran</span> : {sekolah.tahunAjaran}</div>
+            <div className="space-y-1">
+              <BarisProfil l="Kelas" v={kelasRapor} w="7.5rem" />
+              <BarisProfil l="Fase" v={tingkat >= 5 ? 'C' : tingkat >= 3 ? 'B' : tingkat >= 1 ? 'A' : '-'} w="7.5rem" />
+              <BarisProfil l="Semester" v={semesterRapor.includes('1') ? '1' : '2'} w="7.5rem" />
+              <BarisProfil l="Tahun Pelajaran" v={sekolah.tahunAjaran} w="7.5rem" />
             </div>
           </div>
 
@@ -1290,9 +1322,9 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
             <thead>
               <tr className="bg-gray-100 text-center font-bold">
                 <th className="border border-black p-1.5 w-8">No</th>
-                <th className="border border-black p-1.5 w-36 text-center">Mata Pelajaran</th>
+                <th className="border border-black p-1.5 w-36 text-left">Mata Pelajaran</th>
                 <th className="border border-black p-1.5 w-12">Nilai Akhir</th>
-                <th className="border border-black p-1.5 text-center">Capaian Kompetensi</th>
+                <th className="border border-black p-1.5 text-left">Capaian Kompetensi</th>
               </tr>
             </thead>
             <tbody>
@@ -1313,9 +1345,9 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
                 <thead>
                   <tr className="bg-gray-100 text-center font-bold">
                     <th className="border border-black p-1 w-10">No</th>
-                    <th className="border border-black p-1 text-center w-40">Kegiatan Ekstrakurikuler</th>
+                    <th className="border border-black p-1 text-left w-40">Kegiatan Ekstrakurikuler</th>
                     <th className="border border-black p-1 w-20">Predikat</th>
-                    <th className="border border-black p-1 text-center">Keterangan</th>
+                    <th className="border border-black p-1 text-left">Keterangan</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1354,8 +1386,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
               </div>
               
               {/* Kolom Kepala Sekolah Diberi Jarak Atas (mt-6) agar lebih ke bawah dibanding Wali Kelas & Orang Tua */}
-              {/* panjang kolom mengikuti panjang nama (maks. 60% lebar lembar), makin panjang nama, makin kecil (tidak terpotong / tidak turun baris) */}
-              {/* Kolom Kepala Sekolah, kolom Wali Kelas , dan Orang Tua tetapkan agar selalu rata kiri dan kanan  */}
+              {/* lebar kolom mengikuti panjang nama (maks. 60% lebar lembar), nama panjang turun rapi tanpa terpotong */}
               <div className="space-y-3 flex flex-col items-center mt-6 shrink-0 max-w-[60%] whitespace-nowrap">
                 <p>Mengetahui,<br/>Kepala Sekolah,</p>
                 <div className="w-14 h-14">
@@ -1414,7 +1445,7 @@ const CetakRapor = () => {
       <div className="bg-white p-6 rounded-lg shadow-sm border no-print">
         <div className="flex justify-between items-center mb-4 pb-2 border-b">
           <h3 className="font-bold text-gray-700">Pusat Cetak Rapor Semester</h3>
-          <button onClick={() => window.print()} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-2 shadow-sm">
+          <button onClick={() => cetakDokumenBersih('printable-a4-area')} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-2 shadow-sm">
             <i className="fas fa-print"></i> Cetak Rapor Resmi A4 (PDF)
           </button>
         </div>
