@@ -4,13 +4,13 @@ const cetakDokumenBersih = (idElemen, opsi) => {
   if (!el) { window.print(); return; }
   const w = window.open('', '_blank');
   if (!w) { showAlert('Pop-up diblokir peramban. Izinkan pop-up untuk situs ini, lalu coba lagi.', 'error'); return; }
-  const o = Object.assign({ margin: '12mm 10mm 16mm', footer: '', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
+  const o = Object.assign({ margin: '12mm 10mm 16mm', footer: el.getAttribute('data-footer') || '', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
   const klon = el.cloneNode(true);
   klon.removeAttribute('id');
   klon.classList.add('dok-cetak');
   const cssKhusus = '@page { size: ' + o.ukuran + '; margin: ' + o.margin + ';' +
-    (o.footer ? ' @bottom-left { content: ' + JSON.stringify(o.footer) + '; font: 9pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' +
-      ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 9pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '') + ' }' +
+    (o.footer ? ' @bottom-left { content: ' + JSON.stringify(o.footer) + '; font: 8.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' +
+      ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 8.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '') + ' }' +
     ' html, body { margin: 0; background: #fff; font-family: ' + o.font + '; }' +
     ' .dok-cetak { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; font-family: ' + o.font + ' !important; }' +
     ' .dok-cetak tr, .dok-cetak .rapor-blok { break-inside: avoid; page-break-inside: avoid; }' +
@@ -872,7 +872,7 @@ const InputNilaiSiswa = () => {
       <div className="bg-white p-6 rounded-lg shadow-sm border">
         <div className="flex justify-between items-center mb-4 pb-2 border-b">
           <h3 className="font-bold text-gray-700">Input Nilai Seluruh Mata Pelajaran & Capaian (CP/TP)</h3>
-          {!pengampuSaja && <button onClick={() => cetakDokumenBersih('printable-a4-area', { footer: `${sekolah.namaSekolah} · Tahun Ajaran ${sekolah.tahunAjaran}` })} className="border border-green-600 text-green-700 hover:bg-green-50 px-3 py-1.5 rounded text-sm flex items-center gap-1.5 font-medium">
+          {!pengampuSaja && <button onClick={() => cetakDokumenBersih('printable-a4-area')} className="border border-green-600 text-green-700 hover:bg-green-50 px-3 py-1.5 rounded text-sm flex items-center gap-1.5 font-medium">
             <i className="fas fa-print"></i> Cetak Dokumen A4
           </button>}
         </div>
@@ -966,7 +966,7 @@ const InputNilaiSiswa = () => {
       <div className="bg-gray-200 p-6 rounded-lg flex flex-col items-center">
         <h4 className="font-bold text-gray-700 mb-3 self-start"><i className="fas fa-eye text-blue-600"></i> Live Pratinjau Dokumen ({selectedPeriode})</h4>
         
-        <div id="printable-a4-area" className="bg-white w-full max-w-[750px] p-10 shadow-lg font-serif text-xs leading-relaxed relative border text-black space-y-4" style={{ fontFamily: "'Times New Roman', Times, 'Liberation Serif', serif" }}>
+        <div id="printable-a4-area" data-footer={`${currentSiswaData.nama} | Kelas ${String(selectedKelas).split(' - ')[0]} | ${sekolah.namaSekolah} |${sekolah.tahunAjaran}`} className="bg-white w-full max-w-[750px] p-10 shadow-lg font-serif text-xs leading-relaxed relative border text-black space-y-4" style={{ fontFamily: "'Times New Roman', Times, 'Liberation Serif', serif" }}>
           
           <div className="text-center border-b-2 border-black pb-3">
             <h2 className="font-bold text-sm uppercase tracking-wider">
@@ -1316,7 +1316,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
       <div className="bg-gray-200 p-6 rounded-lg flex flex-col items-center">
         <h4 className="font-bold text-gray-700 mb-3 self-start no-print"><i className="fas fa-file-alt text-green-600"></i> Pratinjau Lembar Rapor Resmi A4</h4>
         
-        <div id="printable-a4-area" className="bg-white w-full max-w-[750px] p-10 shadow-xl font-serif text-[12px] leading-relaxed relative border text-black space-y-4" style={{ fontFamily: "'Times New Roman', Times, 'Liberation Serif', serif" }}>
+        <div id="printable-a4-area" data-footer={`${namaSiswaRapor} | Kelas ${String(kelasRapor).split(' - ')[0]} | ${sekolah.namaSekolah} | Tahun Ajaran ${sekolah.tahunAjaran}`} className="bg-white w-full max-w-[750px] p-10 shadow-xl font-serif text-[12px] leading-relaxed relative border text-black space-y-4" style={{ fontFamily: "'Times New Roman', Times, 'Liberation Serif', serif" }}>
           
           <div className="rapor-blok flex justify-between gap-6 border-b border-black pb-3 text-[13px]">
             <div className="space-y-1 flex-1 min-w-0 text-justify">
@@ -1461,7 +1461,7 @@ const CetakRapor = () => {
       <div className="bg-white p-6 rounded-lg shadow-sm border no-print">
         <div className="flex justify-between items-center mb-4 pb-2 border-b">
           <h3 className="font-bold text-gray-700">Pusat Cetak Rapor Semester</h3>
-          <button onClick={() => cetakDokumenBersih('printable-a4-area', { footer: `${sekolah.namaSekolah} | ${sekolah.Kelas} | ${sekolah.tahunAjaran}` }})} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-2 shadow-sm">
+          <button onClick={() => cetakDokumenBersih('printable-a4-area')} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-2 shadow-sm">
             <i className="fas fa-print"></i> Cetak Rapor Resmi A4 (PDF)
           </button>
         </div>
