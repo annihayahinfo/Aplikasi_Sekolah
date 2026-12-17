@@ -4,18 +4,22 @@ const cetakDokumenBersih = (idElemen, opsi) => {
   if (!el) { window.print(); return; }
   const w = window.open('', '_blank');
   if (!w) { showAlert('Pop-up diblokir peramban. Izinkan pop-up untuk situs ini, lalu coba lagi.', 'error'); return; }
-  const o = Object.assign({ margin: '12mm 10mm', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
+  const o = Object.assign({ margin: '12mm 10mm 16mm', footer: '', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
   const klon = el.cloneNode(true);
   klon.removeAttribute('id');
   klon.classList.add('dok-cetak');
   w.document.open();
   w.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Cetak Dokumen</title>' +
-    '<style>@page { size: ' + o.ukuran + '; margin: ' + o.margin + '; }' +
+    '<script>var m=/Chrome\\/(\\d+)/.exec(navigator.userAgent);document.documentElement.className=(m&&+m[1]>=131)?"mb":"nomb";<\/script>' +
+    '<style>@page { size: ' + o.ukuran + '; margin: ' + o.margin + ';' +
+    (o.footer ? ' @bottom-left { content: ' + JSON.stringify(o.footer) + '; font: 9pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' +
+      ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 9pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '') + ' }' +
+    ' .foot-fix { display: none; } html.nomb .foot-fix { display: block; position: fixed; bottom: 0; left: 0; right: 0; font: 9pt ' + o.font + '; text-align: center; border-top: 1px solid #000; padding-top: 2px; background: #fff; }' +
     ' html, body { margin: 0; background: #fff; font-family: ' + o.font + '; }' +
     ' .dok-cetak { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; }' +
     ' .dok-cetak tr, .dok-cetak .rapor-blok { break-inside: avoid; page-break-inside: avoid; }' +
     ' .dok-cetak thead { display: table-header-group; } .dok-cetak .rapor-judul { break-after: avoid; page-break-after: avoid; }' +
-    ' * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }</style></head><body>' + klon.outerHTML + '</body></html>');
+    ' * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }</style></head><body>' + klon.outerHTML + (o.footer ? '<div class="foot-fix">' + String(o.footer).replace(/</g, '&lt;') + '</div>' : '') + '</body></html>');
   w.document.close();
   // Tailwind & ikon dimuat setelah isi tampil; cetak dijalankan begitu gaya siap (atau gagal dimuat)
   let sudah = false;
@@ -853,7 +857,7 @@ const InputNilaiSiswa = () => {
       <div className="bg-white p-6 rounded-lg shadow-sm border">
         <div className="flex justify-between items-center mb-4 pb-2 border-b">
           <h3 className="font-bold text-gray-700">Input Nilai Seluruh Mata Pelajaran & Capaian (CP/TP)</h3>
-          {!pengampuSaja && <button onClick={() => cetakDokumenBersih('printable-a4-area')} className="border border-green-600 text-green-700 hover:bg-green-50 px-3 py-1.5 rounded text-sm flex items-center gap-1.5 font-medium">
+          {!pengampuSaja && <button onClick={() => cetakDokumenBersih('printable-a4-area', { footer: `${sekolah.namaSekolah} · Tahun Ajaran ${sekolah.tahunAjaran}` })} className="border border-green-600 text-green-700 hover:bg-green-50 px-3 py-1.5 rounded text-sm flex items-center gap-1.5 font-medium">
             <i className="fas fa-print"></i> Cetak Dokumen A4
           </button>}
         </div>
@@ -1276,7 +1280,7 @@ const ukuranNamaTtd = (s) => { const n = String(s || '').length; return n <= 30 
 
 // Satu baris profil: label berlebar tetap agar tanda titik dua (:) sejajar
 const BarisProfil = ({ l, v, w }) => (
-  <div className="flex"><span className="font-semibold shrink-0" style={{ width: w }}>{l}</span><span className="shrink-0" style={{ width: '0.9rem' }}>:</span><span className="flex-1 min-w-0">{v}</span></div>
+  <div className="flex"><span className="font-semibold shrink-0" style={{ width: w }}>{l}</span><span className="shrink-0" style={{ width: '0.9rem' }}>:</span><span className="flex-1 min-w-0 text-justify">{v}</span></div>
 );
 
 const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, wali, waliGuru }) => {
@@ -1299,14 +1303,14 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
         
         <div id="printable-a4-area" className="bg-white w-full max-w-[750px] p-10 shadow-xl font-serif text-[12px] leading-relaxed relative border text-black space-y-4" style={{ fontFamily: "'Times New Roman', Times, 'Liberation Serif', serif" }}>
           
-          <div className="rapor-blok grid grid-cols-2 gap-4 border-b border-black pb-3 text-[13px]">
-            <div className="space-y-1">
+          <div className="rapor-blok flex justify-between gap-6 border-b border-black pb-3 text-[13px]">
+            <div className="space-y-1 flex-1 min-w-0 text-justify">
               <BarisProfil l="Nama" v={namaSiswaRapor} w="6.5rem" />
               <BarisProfil l="NIS/NISN" v={siswa ? ((siswa.nis ? siswa.nis + ' / ' : '') + siswa.nisn) : '-'} w="6.5rem" />
               <BarisProfil l="Nama Sekolah" v="SDIT ANNIHAYAH" w="6.5rem" />
               <BarisProfil l="Alamat" v={sekolah.alamat} w="6.5rem" />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 shrink-0">
               <BarisProfil l="Kelas" v={kelasRapor} w="7.5rem" />
               <BarisProfil l="Fase" v={tingkat >= 5 ? 'C' : tingkat >= 3 ? 'B' : tingkat >= 1 ? 'A' : '-'} w="7.5rem" />
               <BarisProfil l="Semester" v={semesterRapor.includes('1') ? '1' : '2'} w="7.5rem" />
@@ -1379,25 +1383,22 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
             )}
 
             {/* TANDA TANGAN: KEPALA SEKOLAH POSISINYA LEBIH KE BAWAH */}
-            <div className="rapor-blok flex center-between gap-2 pt-4 text-[11px] items-start text-center">
-              <div className="space-y-12 flex-1 min-w-0">
+            <div className="rapor-blok pt-4 text-[11px] text-center" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'start', columnGap: '8px' }}>
+              {/* kiri: rata kiri margin · tengah: kepala sekolah · kanan: rata kanan margin */}
+              <div className="space-y-12 whitespace-nowrap" style={{ justifySelf: 'start' }}>
                 <p>Mengetahui,<br/>Orang Tua/Wali,</p>
                 <p className="font-bold underline">( ................................... )</p>
               </div>
-              
-              {/* Kolom Kepala Sekolah Diberi Jarak Atas (mt-6) agar lebih ke bawah dibanding Wali Kelas & Orang Tua */}
-              {/* lebar kolom mengikuti panjang nama (maks. 60% lebar lembar), nama panjang turun rapi tanpa terpotong */}
-              <div className="space-y-3 flex flex-col items-center mt-6 shrink-0 max-w-[60%] whitespace-nowrap">
+
+              <div className="space-y-3 flex flex-col items-center mt-6 whitespace-nowrap">
                 <p>Mengetahui,<br/>Kepala Sekolah,</p>
-                <div className="w-14 h-14">
-                  
-                </div>
-                <p className="font-bold underline" style={{ fontSize: ukuranNamaTtd(sekolah.kepsek) + 'px' }}>{sekolah.kepsek}<br/>NIP. {sekolah.nipKepsek || '-'}</p>
+                <div className="w-14 h-14"></div>
+                <p className="font-bold underline" style={{ fontSize: ukuranNamaTtd(sekolah.kepsek) + 'px' }}>{sekolah.kepsek}<br/>NUPTK. {sekolah.nipKepsek || '-'}</p>
               </div>
 
-              <div className="space-y-12 shrink-0 max-w-[48%] whitespace-nowrap">
+              <div className="space-y-12 whitespace-nowrap" style={{ justifySelf: 'end' }}>
                 <p>{sekolah.kota}, {tglCetak(sekolah, semesterRapor.includes('Semester 1') ? 'tglCetakRaporSem1' : 'tglCetakRaporSem2')}<br/>Wali Kelas,</p>
-                <p className="font-bold underline" style={{ fontSize: ukuranNamaTtd(wali) + 'px' }}>{wali}<br/>NIP. {waliGuru && waliGuru.nip ? waliGuru.nip : '-'}</p>
+                <p className="font-bold underline" style={{ fontSize: ukuranNamaTtd(wali) + 'px' }}>{wali}<br/>NUPTK. {waliGuru && waliGuru.nip ? waliGuru.nip : '-'}</p>
               </div>
             </div>
 
@@ -1445,7 +1446,7 @@ const CetakRapor = () => {
       <div className="bg-white p-6 rounded-lg shadow-sm border no-print">
         <div className="flex justify-between items-center mb-4 pb-2 border-b">
           <h3 className="font-bold text-gray-700">Pusat Cetak Rapor Semester</h3>
-          <button onClick={() => cetakDokumenBersih('printable-a4-area')} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-2 shadow-sm">
+          <button onClick={() => cetakDokumenBersih('printable-a4-area', { footer: `${sekolah.namaSekolah} · Tahun Ajaran ${sekolah.tahunAjaran}` })} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-2 shadow-sm">
             <i className="fas fa-print"></i> Cetak Rapor Resmi A4 (PDF)
           </button>
         </div>
