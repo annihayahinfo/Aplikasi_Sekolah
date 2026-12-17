@@ -1364,7 +1364,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
                 <thead>
                   <tr className="bg-gray-100 text-center font-bold">
                     <th className="border border-black p-1 w-10">No</th>
-                    <th className="border border-black p-1 text-center w-40">Kegiatan Ekstrakurikuler</th>
+                    <th className="border border-black p-1 text-center w-45">Kegiatan Ekstrakurikuler</th>
                     <th className="border border-black p-1 w-20">Predikat</th>
                     <th className="border border-black p-1 text-center">Keterangan</th>
                   </tr>
@@ -1372,9 +1372,9 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
                 <tbody>
                   <tr>
                     <td className="border border-black p-1 text-center">1</td>
-                    <td className="border border-black p-1 font-medium">{pendukung && pendukung.ekskul ? pendukung.ekskul : '-'}</td>
-                    <td className="border border-black p-1 text-center font-bold">{pendukung && pendukung.predikat ? pendukung.predikat : '-'}</td>
-                    <td className="border border-black p-1">{pendukung ? pendukung.ketEkskul : ''}</td>
+                    <td className="border border-black p-1 text-center">{pendukung && pendukung.ekskul ? pendukung.ekskul : '-'}</td>
+                    <td className="border border-black p-1 text-center">{pendukung && pendukung.predikat ? pendukung.predikat : '-'}</td>
+                    <td className="border border-black p-1 text-center">{pendukung ? pendukung.ketEkskul : ''}</td>
                   </tr>
                 </tbody>
               </table>
