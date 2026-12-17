@@ -1290,9 +1290,9 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
             <thead>
               <tr className="bg-gray-100 text-center font-bold">
                 <th className="border border-black p-1.5 w-8">No</th>
-                <th className="border border-black p-1.5 w-36 text-left">Mata Pelajaran</th>
+                <th className="border border-black p-1.5 w-36 text-center">Mata Pelajaran</th>
                 <th className="border border-black p-1.5 w-12">Nilai Akhir</th>
-                <th className="border border-black p-1.5 text-left">Capaian Kompetensi</th>
+                <th className="border border-black p-1.5 text-center">Capaian Kompetensi</th>
               </tr>
             </thead>
             <tbody>
@@ -1313,9 +1313,9 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
                 <thead>
                   <tr className="bg-gray-100 text-center font-bold">
                     <th className="border border-black p-1 w-10">No</th>
-                    <th className="border border-black p-1 text-left w-40">Kegiatan Ekstrakurikuler</th>
+                    <th className="border border-black p-1 text-center w-40">Kegiatan Ekstrakurikuler</th>
                     <th className="border border-black p-1 w-20">Predikat</th>
-                    <th className="border border-black p-1 text-left">Keterangan</th>
+                    <th className="border border-black p-1 text-center">Keterangan</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1354,7 +1354,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
               </div>
               
               {/* Kolom Kepala Sekolah Diberi Jarak Atas (mt-6) agar lebih ke bawah dibanding Wali Kelas & Orang Tua */}
-              {/* lebar kolom mengikuti panjang nama (maks. 60% lebar lembar), nama panjang turun rapi tanpa terpotong */}
+              {/* panjang kolom mengikuti panjang nama (maks. 60% lebar lembar), nama panjang kecilkan huruf rapi tanpa terpotong */}
               <div className="space-y-3 flex flex-col items-center mt-6 shrink-0 max-w-[60%] whitespace-nowrap">
                 <p>Mengetahui,<br/>Kepala Sekolah,</p>
                 <div className="w-14 h-14">
