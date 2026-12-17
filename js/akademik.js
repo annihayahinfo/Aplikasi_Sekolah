@@ -8,25 +8,40 @@ const cetakDokumenBersih = (idElemen, opsi) => {
   const klon = el.cloneNode(true);
   klon.removeAttribute('id');
   klon.classList.add('dok-cetak');
+  const cssKhusus = '@page { size: ' + o.ukuran + '; margin: ' + o.margin + ';' +
+    (o.footer ? ' @bottom-left { content: ' + JSON.stringify(o.footer) + '; font: 9pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' +
+      ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 9pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '') + ' }' +
+    ' html, body { margin: 0; background: #fff; font-family: ' + o.font + '; }' +
+    ' .dok-cetak { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; font-family: ' + o.font + ' !important; }' +
+    ' .dok-cetak tr, .dok-cetak .rapor-blok { break-inside: avoid; page-break-inside: avoid; }' +
+    ' .dok-cetak thead { display: table-header-group; } .dok-cetak .rapor-judul { break-after: avoid; page-break-after: avoid; }' +
+    ' .foot-fix { display: none; } html.nomb .foot-fix { display: block; position: fixed; bottom: 0; left: 0; right: 0; font: 9pt ' + o.font + '; text-align: center; border-top: 1px solid #000; padding-top: 2px; background: #fff; }' +
+    ' * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }';
   w.document.open();
   w.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Cetak Dokumen</title>' +
     '<script>var m=/Chrome\\/(\\d+)/.exec(navigator.userAgent);document.documentElement.className=(m&&+m[1]>=131)?"mb":"nomb";<\/script>' +
-    '<style>@page { size: ' + o.ukuran + '; margin: ' + o.margin + ';' +
-    (o.footer ? ' @bottom-left { content: ' + JSON.stringify(o.footer) + '; font: 9pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' +
-      ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 9pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '') + ' }' +
-    ' .foot-fix { display: none; } html.nomb .foot-fix { display: block; position: fixed; bottom: 0; left: 0; right: 0; font: 9pt ' + o.font + '; text-align: center; border-top: 1px solid #000; padding-top: 2px; background: #fff; }' +
-    ' html, body { margin: 0; background: #fff; font-family: ' + o.font + '; }' +
-    ' .dok-cetak { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; }' +
-    ' .dok-cetak tr, .dok-cetak .rapor-blok { break-inside: avoid; page-break-inside: avoid; }' +
-    ' .dok-cetak thead { display: table-header-group; } .dok-cetak .rapor-judul { break-after: avoid; page-break-after: avoid; }' +
-    ' * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }</style></head><body>' + klon.outerHTML + (o.footer ? '<div class="foot-fix">' + String(o.footer).replace(/</g, '&lt;') + '</div>' : '') + '</body></html>');
+    '</head><body>' + klon.outerHTML + (o.footer ? '<div class="foot-fix">' + String(o.footer).replace(/</g, '&lt;') + '</div>' : '') + '</body></html>');
   w.document.close();
-  // Tailwind & ikon dimuat setelah isi tampil; cetak dijalankan begitu gaya siap (atau gagal dimuat)
+  // Gaya Tailwind yang SUDAH dihasilkan di halaman utama disalin ke jendela cetak (tidak menunggu unduhan ulang),
+  // supaya tabel, garis tepi, dan tata letak sama persis dengan pratinjau.
+  const kepala = w.document.head;
+  document.head.querySelectorAll('style').forEach((s) => {
+    let teks = s.textContent || '';
+    if (!teks.trim() && s.sheet) { try { teks = Array.from(s.sheet.cssRules).map((r) => r.cssText).join('\n'); } catch (e) { teks = ''; } }     // gaya yang disisipkan lewat CSSOM
+    const c = w.document.createElement('style'); c.textContent = teks; kepala.appendChild(c);
+  });
+  const fa = w.document.createElement('link'); fa.rel = 'stylesheet'; fa.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'; kepala.appendChild(fa);
+  // gaya khusus cetak diletakkan paling akhir agar tidak tertimpa
+  const khusus = w.document.createElement('style'); khusus.textContent = cssKhusus; kepala.appendChild(khusus);
   let sudah = false;
-  const cetak = () => { if (sudah) return; sudah = true; setTimeout(() => { w.focus(); w.print(); }, 600); };
-  const fa = w.document.createElement('link'); fa.rel = 'stylesheet'; fa.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'; w.document.head.appendChild(fa);
-  const tw = w.document.createElement('script'); tw.src = 'https://cdn.tailwindcss.com/3.4.17'; tw.onload = cetak; tw.onerror = cetak; w.document.head.appendChild(tw);
-  setTimeout(cetak, 6000);
+  const cetak = () => { if (sudah) return; sudah = true; setTimeout(() => { w.focus(); w.print(); }, 500); };
+  const tunggu = () => {
+    const gambar = Array.from(w.document.images).filter((im) => !im.complete);
+    if (!gambar.length) return cetak();
+    let sisa = gambar.length; gambar.forEach((im) => { const x = () => { if (--sisa <= 0) cetak(); }; im.addEventListener('load', x); im.addEventListener('error', x); });
+  };
+  if (w.document.readyState === 'complete') tunggu(); else w.addEventListener('load', tunggu);
+  setTimeout(cetak, 7000);
 };
 
 // Tanggal cetak dokumen dari Pengaturan (rapor / ijazah / transkrip). Kosong → pakai cadangan, lalu tanggal hari ini.
