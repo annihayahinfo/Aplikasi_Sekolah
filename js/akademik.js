@@ -1379,7 +1379,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
             )}
 
             {/* TANDA TANGAN: KEPALA SEKOLAH POSISINYA LEBIH KE BAWAH */}
-            <div className="rapor-blok flex justify-between gap-2 pt-4 text-[11px] items-start text-center">
+            <div className="rapor-blok flex center-between gap-2 pt-4 text-[11px] items-start text-center">
               <div className="space-y-12 flex-1 min-w-0">
                 <p>Mengetahui,<br/>Orang Tua/Wali,</p>
                 <p className="font-bold underline">( ................................... )</p>
