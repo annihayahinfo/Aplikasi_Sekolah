@@ -5,15 +5,15 @@ const cetakBanyakDokumen = (bagian, opsi) => {
   const w = window.open('', '_blank');
   if (!w) { showAlert('Pop-up diblokir peramban. Izinkan pop-up untuk situs ini, lalu coba lagi.', 'error'); return; }
   const o = Object.assign({ margin: '14mm 12mm 18mm', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
-  const kotakFooter = (f) => (f ? ' @bottom-left { content: ' + JSON.stringify(f) + '; font: 9.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' +
-    ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 9.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '');
+  const kotakFooter = (f) => (f ? ' @bottom-left { content: ' + JSON.stringify(f) + '; font: 7.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' +
+    ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 7.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '');
   const css = bagian.map((b, k) => '@page p' + k + ' { size: ' + o.ukuran + '; margin: ' + o.margin + ';' + kotakFooter(b.footer) + ' } .sec' + k + ' { page: p' + k + '; }').join('\n') +
     ' .sec { break-after: page; page-break-after: always; } .sec:last-child { break-after: auto; page-break-after: auto; }' +
     ' html, body { margin: 0; background: #fff; font-family: ' + o.font + '; }' +
     ' .dok-cetak { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; font-family: ' + o.font + ' !important; }' +
     ' .dok-cetak tr, .dok-cetak .rapor-blok { break-inside: avoid; page-break-inside: avoid; }' +
     ' .dok-cetak thead { display: table-header-group; } .dok-cetak .rapor-judul { break-after: avoid; page-break-after: avoid; }' +
-    ' .foot-fix { display: none; } html.nomb .foot-fix { display: block; position: fixed; bottom: 0; left: 0; right: 0; font: 9.5pt ' + o.font + '; text-align: center; border-top: 1px solid #000; padding-top: 2px; background: #fff; }' +
+    ' .foot-fix { display: none; } html.nomb .foot-fix { display: block; position: fixed; bottom: 0; left: 0; right: 0; font: 7.5pt ' + o.font + '; text-align: center; border-top: 1px solid #000; padding-top: 2px; background: #fff; }' +
     ' * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }';
   const isi = bagian.map((b, k) => {
     const klon = b.node.cloneNode(true);
@@ -43,6 +43,61 @@ const cetakBanyakDokumen = (bagian, opsi) => {
     let sisa = gambar.length; gambar.forEach((im) => { const x = () => { if (--sisa <= 0) cetak(); }; im.addEventListener('load', x); im.addEventListener('error', x); });
   };
   if (w.document.readyState === 'complete') tunggu(); else w.addEventListener('load', tunggu);
+  setTimeout(cetak, 9000);
+};
+
+// Cetak banyak rapor: tiap siswa = bagian 1 (identitas + nilai) lalu bagian 2 (ekstrakurikuler s.d. tanda tangan) di halaman baru.
+// Jumlah halaman dihitung PER SISWA, sehingga footer berbunyi "Halaman 1 dari 2", "Halaman 2 dari 2" untuk tiap siswa.
+const cetakRaporPerSiswa = (bagian, opsi) => {
+  if (!bagian.length) return;
+  const w = window.open('', '_blank');
+  if (!w) { showAlert('Pop-up diblokir peramban. Izinkan pop-up untuk situs ini, lalu coba lagi.', 'error'); return; }
+  const o = Object.assign({ margin: '14mm 12mm 18mm', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
+  const css = ' .prt { width: 186mm; break-after: page; page-break-after: always; } .prt:last-child { break-after: auto; page-break-after: auto; }' +
+    ' html, body { margin: 0; background: #fff; font-family: ' + o.font + '; }' +
+    ' .dok-cetak { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; font-family: ' + o.font + ' !important; }' +
+    ' .dok-cetak tr, .dok-cetak .rapor-blok { break-inside: avoid; page-break-inside: avoid; }' +
+    ' .dok-cetak thead { display: table-header-group; } .dok-cetak .rapor-judul { break-after: avoid; page-break-after: avoid; }' +
+    ' * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }';
+  const isi = bagian.map((b, k) => {
+    const R = b.node.cloneNode(true);
+    R.removeAttribute('id'); R.classList.add('dok-cetak');
+    const P2 = R.querySelector('.rapor-bag2');
+    if (!P2) return '<section class="prt" data-k="' + k + '" data-j="1">' + R.outerHTML + '</section>';
+    P2.parentNode.removeChild(P2);
+    const W = R.cloneNode(false); W.appendChild(P2);
+    return '<section class="prt" data-k="' + k + '" data-j="1">' + R.outerHTML + '</section><section class="prt" data-k="' + k + '" data-j="2">' + W.outerHTML + '</section>';
+  }).join('');
+  w.document.open();
+  w.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Cetak Rapor</title></head><body>' + isi + '</body></html>');
+  w.document.close();
+  const kepala = w.document.head;
+  document.head.querySelectorAll('style').forEach((s) => {
+    let teks = s.textContent || '';
+    if (!teks.trim() && s.sheet) { try { teks = Array.from(s.sheet.cssRules).map((r) => r.cssText).join('\n'); } catch (e) { teks = ''; } }
+    const c = w.document.createElement('style'); c.textContent = teks; kepala.appendChild(c);
+  });
+  const khusus = w.document.createElement('style'); khusus.textContent = css; kepala.appendChild(khusus);
+  const susunHalaman = () => {
+    const prt = Array.from(w.document.querySelectorAll('.prt'));
+    const jml = {};
+    prt.forEach((p) => { const k = p.getAttribute('data-k'); (jml[k] = jml[k] || []).push(Math.max(1, Math.ceil(p.offsetHeight / 990))); });   // tinggi isi halaman A4 ≈ 1001 px
+    let aturan = '';
+    prt.forEach((p) => {
+      const k = p.getAttribute('data-k'), j = Number(p.getAttribute('data-j')), arr = jml[k];
+      const total = arr.reduce((a, b) => a + b, 0), awal = 1 + arr.slice(0, j - 1).reduce((a, b) => a + b, 0), n = arr[j - 1];
+      const label = n === 1 ? 'Halaman ' + awal + ' dari ' + total : 'Halaman ' + awal + '-' + (awal + n - 1) + ' dari ' + total;
+      const nm = 'r' + k + '_' + j, f = bagian[Number(k)].footer;
+      p.style.setProperty('page', nm);
+      aturan += '@page ' + nm + ' { size: ' + o.ukuran + '; margin: ' + o.margin + ';' +
+        (f ? ' @bottom-left { content: ' + JSON.stringify(f) + '; font: 7.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' : '') +
+        ' @bottom-right { content: ' + JSON.stringify(label) + '; font: 7.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; } }\n';
+    });
+    const st = w.document.createElement('style'); st.textContent = aturan; kepala.appendChild(st);
+  };
+  let sudah = false;
+  const cetak = () => { if (sudah) return; sudah = true; setTimeout(() => { try { susunHalaman(); } catch (e) { /* tetap cetak */ } w.focus(); w.print(); }, 500); };
+  if (w.document.readyState === 'complete') cetak(); else w.addEventListener('load', cetak);
   setTimeout(cetak, 9000);
 };
 
@@ -844,6 +899,8 @@ const InputNilaiSiswa = () => {
   const handleMapelChange = (index, field, value) =>
     setDaftarNilaiMapel((list) => list.map((it, i) => (i === index ? { ...it, [field]: value } : it)));
 
+  const isPTS = selectedPeriode.startsWith('PTS');
+  const ptsKey = selectedPeriode.includes('PTS 1') ? 'PTS 1' : 'PTS 2';
   const handleSimpanSemua = () => {
     if (!selectedSiswa) return showAlert('Pilih siswa terlebih dahulu.', 'error');
     const items = daftarNilaiMapel.filter((it) => it.nilai !== '' && it.nilai !== null)
@@ -855,6 +912,9 @@ const InputNilaiSiswa = () => {
       if (selectedPeriode.includes('Rapor Semester') && !pengampuSaja) {
         await DB.simpan('Catatan_Rapor', { ...formP, nisn: selectedSiswa, semester: semesterDariPeriode(selectedPeriode),
           sakit: Number(formP.sakit) || 0, izin: Number(formP.izin) || 0, alpha: Number(formP.alpha) || 0 });
+      }
+      if (isPTS && !pengampuSaja) {
+        await DB.simpan('Catatan_Rapor', { id: catPTS.id, nisn: selectedSiswa, semester: ptsKey, catatan: catPTS.k1 + SEP_PTS + catPTS.k2, ekskul: '', predikat: '', ketEkskul: '', sakit: 0, izin: 0, alpha: 0 });
       }
       showAlert(`Nilai ${currentSiswaData.nama} (${selectedPeriode}) berhasil disimpan.`);
     });
@@ -871,11 +931,18 @@ const InputNilaiSiswa = () => {
     setFormP(ada ? { ...KOSONG_P, ...ada } : KOSONG_P);
   }, [selectedSiswa, semesterKey, DB.rows('Catatan_Rapor')]);
   const ubahP = (k) => (e) => setFormP({ ...formP, [k]: e.target.value });
+  // Catatan perkembangan PTS (dua isian) disimpan di Catatan_Rapor dengan semester "PTS 1"/"PTS 2" (terpisah dari catatan rapor semester)
+  const [catPTS, setCatPTS] = useState({ id: '', k1: '', k2: '' });
+  useEffect(() => {
+    const ada = DB.rows('Catatan_Rapor').find((c) => c.nisn === selectedSiswa && c.semester === ptsKey);
+    const bagian = ada && ada.catatan ? String(ada.catatan).split(SEP_PTS) : [];
+    setCatPTS({ id: ada ? ada.id : '', k1: bagian[0] || '', k2: bagian[1] || '' });
+  }, [selectedSiswa, ptsKey, DB.rows('Catatan_Rapor')]);
   const inpP = 'w-full border p-2 rounded mt-1 text-sm';
 
   return (
     <div className="space-y-6">
-      <div className={isRapor && !pengampuSaja ? 'grid grid-cols-1 xl:grid-cols-2 gap-6 items-start' : ''}>
+      <div className={(isRapor || isPTS) && !pengampuSaja ? 'grid grid-cols-1 xl:grid-cols-2 gap-6 items-start' : ''}>
       {/* Panel Form Input Utama */}
       <div className="bg-white p-6 rounded-lg shadow-sm border">
         <div className="flex justify-between items-center mb-4 pb-2 border-b">
@@ -963,12 +1030,27 @@ const InputNilaiSiswa = () => {
           <p className="text-[11px] text-gray-500">Kolom keterangan kenaikan kelas pada rapor Semester 2 terisi otomatis sesuai tingkat kelas.</p>
         </div>
       )}
+
+      {isPTS && !pengampuSaja && (
+        <div className="bg-white p-6 rounded-lg shadow-sm border space-y-4">
+          <div className="pb-2 border-b">
+            <h3 className="font-bold text-gray-700"><i className="fas fa-comment-dots text-green-600"></i> Catatan Perkembangan Siswa — {ptsKey}</h3>
+            <p className="text-xs text-gray-500">Untuk <strong>{currentSiswaData.nama}</strong>. Tampil pada lembar PTS dan tersimpan bersama nilai (tekan Simpan Seluruh Nilai Mapel).</p>
+          </div>
+          <div><label className="text-xs font-semibold text-gray-600">1. Kelebihan/kemajuan yang terlihat</label><textarea rows="4" value={catPTS.k1} onChange={(e) => setCatPTS({ ...catPTS, k1: e.target.value })} className={inpP} /></div>
+          <div><label className="text-xs font-semibold text-gray-600">2. Hal yang masih perlu ditingkatkan</label><textarea rows="3" value={catPTS.k2} onChange={(e) => setCatPTS({ ...catPTS, k2: e.target.value })} className={inpP} /></div>
+        </div>
+      )}
       </div>
 
-      {pengampuSaja ? null : (
-        <LembarRapor sekolah={sekolah} siswa={currentSiswaData} kelas={selectedKelas} semester={isRapor ? selectedPeriode.replace('Rapor ', '') : selectedPeriode}
+      {pengampuSaja ? null : isRapor ? (
+        <LembarRapor sekolah={sekolah} siswa={currentSiswaData} kelas={selectedKelas} semester={selectedPeriode.replace('Rapor ', '')}
           daftarMapel={daftarNilaiMapel.map((it, i) => ({ no: i + 1, mapel: it.mapel, nilai: it.nilai === '' ? '-' : it.nilai, capai: it.capaian }))}
           pendukung={formP} wali={rombel ? rombel.wali : '...................'} waliGuru={waliGuru} />
+      ) : (
+        <LembarPTS sekolah={sekolah} siswa={currentSiswaData} kelas={selectedKelas} periode={selectedPeriode}
+          daftarMapel={daftarNilaiMapel.map((it, i) => ({ no: i + 1, mapel: it.mapel, nilai: it.nilai === '' ? '-' : it.nilai }))}
+          kelebihan={catPTS.k1} perluDitingkatkan={catPTS.k2} wali={rombel ? rombel.wali : '...................'} />
       )}
 
     </div>
@@ -1224,6 +1306,106 @@ const Leger = () => {
 
 
 // Lembar rapor A4 (Semester 1 / Semester 2). Dipakai oleh Cetak Rapor dan pratinjau langsung di Input Nilai.
+// ===========================================================================
+//  LEMBAR PTS (PTS 1 / PTS 2): identitas, hasil belajar (nilai + terbilang), catatan perkembangan, tanda tangan wali kelas.
+//  Tanpa data pendukung (ekskul/absensi) dan tanpa tanda tangan kepala sekolah.
+// ===========================================================================
+const SEP_PTS = '\n---\n';          // pemisah dua catatan PTS yang disimpan dalam satu kolom "catatan"
+const SATUAN_TERBILANG = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+const terbilangBulat = (n) => {
+  n = Math.floor(n);
+  if (n < 12) return SATUAN_TERBILANG[n];
+  if (n < 20) return SATUAN_TERBILANG[n - 10] + ' belas';
+  if (n < 100) return SATUAN_TERBILANG[Math.floor(n / 10)] + ' puluh' + (n % 10 ? ' ' + SATUAN_TERBILANG[n % 10] : '');
+  if (n < 200) return 'seratus' + (n - 100 ? ' ' + terbilangBulat(n - 100) : '');
+  return String(n);
+};
+const terbilangNilai = (v) => {
+  const x = Number(v);
+  if (v === '' || v === '-' || v === null || v === undefined || isNaN(x)) return '-';
+  const [bulat, desimal] = String(x).split('.');
+  let s = terbilangBulat(Number(bulat));
+  if (desimal) s += ' koma ' + desimal.split('').map((c) => SATUAN_TERBILANG[Number(c)]).join(' ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+const BarisPTS = ({ l, v }) => (
+  <div className="flex"><span className="font-bold shrink-0" style={{ width: '9.5rem' }}>{l}</span><span className="shrink-0" style={{ width: '0.9rem' }}>:</span><span className="flex-1">{v}</span></div>
+);
+
+const LembarPTS = ({ sekolah, siswa, kelas, periode, daftarMapel, kelebihan, perluDitingkatkan, wali }) => {
+  const ganjil = String(periode).includes('PTS 1');
+  const kelasRingkas = String(kelas).split(' - ')[0];
+  const namaSekolah = String(sekolah.namaSekolah || '').split(' ').map((w, i) => (i === 0 ? w : w.charAt(0) + w.slice(1).toLowerCase())).join(' ');
+  const nama = siswa ? siswa.nama : '-';
+  const sel = 'border border-black px-2 py-0.5';
+  return (
+    <>
+      <style>{`@media print { @page { size: A4 portrait; margin: 14mm 12mm 18mm; } }`}</style>
+      <div className="bg-gray-200 p-6 rounded-lg flex flex-col items-center">
+        <h4 className="font-bold text-gray-700 mb-3 self-start no-print"><i className="fas fa-file-alt text-green-600"></i> Pratinjau Lembar Laporan Hasil Belajar PTS (A4)</h4>
+        <div id="printable-a4-area" data-footer={`${nama} | Kelas ${kelasRingkas} | ${sekolah.namaSekolah} | ${sekolah.tahunAjaran}`}
+          className="bg-white w-full max-w-[750px] p-10 shadow-xl text-[13px] leading-snug relative border text-black space-y-4" style={{ fontFamily: "Arial, Helvetica, 'Liberation Sans', sans-serif" }}>
+          <div className="rapor-judul text-center font-bold text-[14px] leading-tight"><p>LAPORAN HASIL BELAJAR SISWA</p><p>TENGAH SEMESTER</p></div>
+
+          <div className="rapor-blok space-y-0.5">
+            <BarisPTS l="Satuan Pendidikan" v={namaSekolah} />
+            <BarisPTS l="Tahun Pelajaran" v={sekolah.tahunAjaran} />
+            <BarisPTS l="Semester" v={ganjil ? 'GANJIL' : 'GENAP'} />
+            <BarisPTS l="Kelas" v={kelasRingkas} />
+          </div>
+
+          <div className="rapor-blok">
+            <p className="font-bold mb-1">A. IDENTITAS PESERTA DIDIK</p>
+            <table className="w-full border border-black">
+              <thead><tr><th className={sel + ' w-1/3'}>Identitas</th><th className={sel}>Keterangan</th></tr></thead>
+              <tbody>
+                <tr><td className={sel}>Nama Peserta Didik</td><td className={sel}>{nama}</td></tr>
+                <tr><td className={sel}>Kelas</td><td className={sel}>{kelasRingkas}</td></tr>
+                <tr><td className={sel}>Wali Kelas</td><td className={sel}>{wali}</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <p className="font-bold mb-1 rapor-judul">B. HASIL BELAJAR</p>
+            <table className="w-full border border-black">
+              <thead><tr><th className={sel + ' w-12 text-left'}>No.</th><th className={sel}>Mata Pelajaran</th><th className={sel + ' w-20'}>Nilai</th><th className={sel + ' w-1/3'}>Keterangan</th></tr></thead>
+              <tbody>
+                {daftarMapel.map((m) => (
+                  <tr key={m.no}>
+                    <td className={sel}>{m.no}</td><td className={sel}>{m.mapel}</td>
+                    <td className={sel + ' text-center'}>{m.nilai === '' ? '-' : m.nilai}</td><td className={sel + ' text-center'}>{terbilangNilai(m.nilai)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="rapor-blok space-y-1">
+            <p className="font-bold">C. CATATAN PERKEMBANGAN SISWA</p>
+            <p className="font-bold">1. Kelebihan/kemajuan yang terlihat:</p>
+            <div className="border border-black px-2 py-1 text-justify whitespace-pre-line" style={{ minHeight: '2.2rem' }}>{kelebihan}</div>
+          </div>
+          <div className="rapor-blok space-y-1">
+            <p className="font-bold">2. Hal yang masih perlu ditingkatkan:</p>
+            <div className="border border-black px-2 py-1 text-justify whitespace-pre-line" style={{ minHeight: '2.2rem' }}>{perluDitingkatkan}</div>
+          </div>
+
+          <div className="rapor-blok flex justify-end pt-4">
+            <div style={{ width: '42%' }}>
+              <p>{sekolah.kota}, {tglCetak(sekolah, ganjil ? 'tglCetakRaporPTS1' : 'tglCetakRaporPTS2')}</p>
+              <p className="font-bold" style={{ paddingLeft: '3.2rem' }}>Wali Kelas,</p>
+              <div style={{ height: '4.5rem' }}></div>
+              <p className="font-bold underline" style={{ paddingLeft: '1.2rem' }}>{wali}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};
+
 // Satu baris profil: label berlebar tetap agar tanda titik dua (:) sejajar
 const BarisProfil = ({ l, v, w }) => (
   <div className="flex"><span className="font-semibold shrink-0" style={{ width: w }}>{l}</span><span className="shrink-0" style={{ width: '0.9rem' }}>:</span><span className="flex-1 min-w-0 text-justify">{v}</span></div>
@@ -1291,7 +1473,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
             </tbody>
           </table>
 
-          <div className="space-y-3 pt-6">
+          <div className="rapor-bag2 space-y-3 pt-6">
             <div className="rapor-blok">
               <table className="w-full text-[12px] border border-black">
                 <thead>
@@ -1410,7 +1592,7 @@ const CetakRapor = () => {
         return React.createElement(LembarRapor, { key: s.nisn, sekolah, siswa: s, kelas: kelasRapor, semester: semesterRapor, daftarMapel, pendukung: pend, wali, waliGuru });
       }))));
       const bagian = Array.from(host.querySelectorAll('#printable-a4-area')).map((n) => ({ node: n, footer: n.getAttribute('data-footer') || '' }));
-      cetakBanyakDokumen(bagian);
+      cetakRaporPerSiswa(bagian);
       showAlert(`Menyiapkan ${bagian.length} rapor. Di jendela cetak pilih tujuan "Save as PDF" lalu Simpan.`, 'info');
     } finally { root.unmount(); host.remove(); }
   };

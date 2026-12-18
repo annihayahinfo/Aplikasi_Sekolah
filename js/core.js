@@ -252,7 +252,8 @@ const tingkatDariKelas = (kelas) => {
 };
 
 const PERIODE_NILAI = ['PTS 1 (Triwulan 1)', 'Rapor Semester 1 (Triwulan 2)', 'PTS 2 (Triwulan 3)', 'Rapor Semester 2 (Triwulan 4)'];
-const semesterDariPeriode = (periode) => (String(periode).includes('2') ? 'Semester 2' : 'Semester 1');
+// 'Rapor Semester 1 (Triwulan 2)' mengandung angka 2 sehingga dulu terbaca Semester 2; kini dicocokkan dengan nama periodenya
+const semesterDariPeriode = (periode) => (/(Semester|PTS)\s*2/.test(String(periode)) ? 'Semester 2' : 'Semester 1');
 const CAPAIAN_DEFAULT = 'Mencapai Kompetensi dengan baik.';
 
 // ---------------------------------------------------------------------------
