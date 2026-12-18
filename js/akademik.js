@@ -1,38 +1,40 @@
 // Cetak dokumen di jendela bersih (tanpa tata letak aplikasi): halaman dapat lebih dari satu dan tabel/blok tidak terpotong di tengah.
-const cetakDokumenBersih = (idElemen, opsi) => {
-  const el = document.getElementById(idElemen);
-  if (!el) { window.print(); return; }
+// bagian = [{ node, footer }]; tiap bagian dimulai di halaman baru dan memakai footer sendiri (mis. satu rapor per siswa).
+const cetakBanyakDokumen = (bagian, opsi) => {
+  if (!bagian.length) return;
   const w = window.open('', '_blank');
   if (!w) { showAlert('Pop-up diblokir peramban. Izinkan pop-up untuk situs ini, lalu coba lagi.', 'error'); return; }
-  const o = Object.assign({ margin: '14mm 12mm 18mm', footer: el.getAttribute('data-footer') || '', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
-  const klon = el.cloneNode(true);
-  klon.removeAttribute('id');
-  klon.classList.add('dok-cetak');
-  const cssKhusus = '@page { size: ' + o.ukuran + '; margin: ' + o.margin + ';' +
-    (o.footer ? ' @bottom-left { content: ' + JSON.stringify(o.footer) + '; font: 9.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' +
-      ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 9.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '') + ' }' +
+  const o = Object.assign({ margin: '14mm 12mm 18mm', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
+  const kotakFooter = (f) => (f ? ' @bottom-left { content: ' + JSON.stringify(f) + '; font: 9.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' +
+    ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 9.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '');
+  const css = bagian.map((b, k) => '@page p' + k + ' { size: ' + o.ukuran + '; margin: ' + o.margin + ';' + kotakFooter(b.footer) + ' } .sec' + k + ' { page: p' + k + '; }').join('\n') +
+    ' .sec { break-after: page; page-break-after: always; } .sec:last-child { break-after: auto; page-break-after: auto; }' +
     ' html, body { margin: 0; background: #fff; font-family: ' + o.font + '; }' +
     ' .dok-cetak { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; font-family: ' + o.font + ' !important; }' +
     ' .dok-cetak tr, .dok-cetak .rapor-blok { break-inside: avoid; page-break-inside: avoid; }' +
     ' .dok-cetak thead { display: table-header-group; } .dok-cetak .rapor-judul { break-after: avoid; page-break-after: avoid; }' +
-    ' .foot-fix { display: none; } html.nomb .foot-fix { display: block; position: fixed; bottom: 0; left: 0; right: 0; font: 9pt ' + o.font + '; text-align: center; border-top: 1px solid #000; padding-top: 2px; background: #fff; }' +
+    ' .foot-fix { display: none; } html.nomb .foot-fix { display: block; position: fixed; bottom: 0; left: 0; right: 0; font: 9.5pt ' + o.font + '; text-align: center; border-top: 1px solid #000; padding-top: 2px; background: #fff; }' +
     ' * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }';
+  const isi = bagian.map((b, k) => {
+    const klon = b.node.cloneNode(true);
+    klon.removeAttribute('id'); klon.classList.add('dok-cetak');
+    return '<section class="sec sec' + k + '">' + klon.outerHTML + '</section>';
+  }).join('');
+  const fixFooter = bagian.length === 1 && bagian[0].footer ? '<div class="foot-fix">' + String(bagian[0].footer).replace(/</g, '&lt;') + '</div>' : '';
   w.document.open();
   w.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Cetak Dokumen</title>' +
     '<script>var m=/Chrome\\/(\\d+)/.exec(navigator.userAgent);document.documentElement.className=(m&&+m[1]>=131)?"mb":"nomb";<\/script>' +
-    '</head><body>' + klon.outerHTML + (o.footer ? '<div class="foot-fix">' + String(o.footer).replace(/</g, '&lt;') + '</div>' : '') + '</body></html>');
+    '</head><body>' + isi + fixFooter + '</body></html>');
   w.document.close();
-  // Gaya Tailwind yang SUDAH dihasilkan di halaman utama disalin ke jendela cetak (tidak menunggu unduhan ulang),
-  // supaya tabel, garis tepi, dan tata letak sama persis dengan pratinjau.
+  // Gaya Tailwind yang SUDAH dihasilkan di halaman utama disalin ke jendela cetak (tidak menunggu unduhan ulang)
   const kepala = w.document.head;
   document.head.querySelectorAll('style').forEach((s) => {
     let teks = s.textContent || '';
-    if (!teks.trim() && s.sheet) { try { teks = Array.from(s.sheet.cssRules).map((r) => r.cssText).join('\n'); } catch (e) { teks = ''; } }     // gaya yang disisipkan lewat CSSOM
+    if (!teks.trim() && s.sheet) { try { teks = Array.from(s.sheet.cssRules).map((r) => r.cssText).join('\n'); } catch (e) { teks = ''; } }
     const c = w.document.createElement('style'); c.textContent = teks; kepala.appendChild(c);
   });
   const fa = w.document.createElement('link'); fa.rel = 'stylesheet'; fa.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'; kepala.appendChild(fa);
-  // gaya khusus cetak diletakkan paling akhir agar tidak tertimpa
-  const khusus = w.document.createElement('style'); khusus.textContent = cssKhusus; kepala.appendChild(khusus);
+  const khusus = w.document.createElement('style'); khusus.textContent = css; kepala.appendChild(khusus);     // paling akhir agar tidak tertimpa
   let sudah = false;
   const cetak = () => { if (sudah) return; sudah = true; setTimeout(() => { w.focus(); w.print(); }, 500); };
   const tunggu = () => {
@@ -41,7 +43,13 @@ const cetakDokumenBersih = (idElemen, opsi) => {
     let sisa = gambar.length; gambar.forEach((im) => { const x = () => { if (--sisa <= 0) cetak(); }; im.addEventListener('load', x); im.addEventListener('error', x); });
   };
   if (w.document.readyState === 'complete') tunggu(); else w.addEventListener('load', tunggu);
-  setTimeout(cetak, 7000);
+  setTimeout(cetak, 9000);
+};
+
+const cetakDokumenBersih = (idElemen, opsi) => {
+  const el = document.getElementById(idElemen);
+  if (!el) { window.print(); return; }
+  cetakBanyakDokumen([{ node: el, footer: el.getAttribute('data-footer') || '' }], opsi);
 };
 
 // Tanggal cetak dokumen dari Pengaturan (rapor / ijazah / transkrip). Kosong → pakai cadangan, lalu tanggal hari ini.
@@ -908,9 +916,9 @@ const InputNilaiSiswa = () => {
             <thead className="bg-gray-50 border-b">
               <tr>
                 <th className="p-3 border-r w-12">No</th>
-                <th className="p-3 border-r text-center">Mata Pelajaran (Terintegrasi Mapel)</th>
+                <th className="p-3 border-r text-left">Mata Pelajaran (Terintegrasi Mapel)</th>
                 <th className="p-3 border-r w-24">Nilai</th>
-                <th className="p-3 border-l text-center">Capaian Kompetensi (Terintegrasi CP/TP)</th>
+                <th className="p-3 border-l text-left">Capaian Kompetensi (Terintegrasi CP/TP)</th>
               </tr>
             </thead>
             <tbody>
@@ -957,84 +965,10 @@ const InputNilaiSiswa = () => {
       )}
       </div>
 
-      {pengampuSaja ? null : isRapor ? (
-        <LembarRapor sekolah={sekolah} siswa={currentSiswaData} kelas={selectedKelas} semester={selectedPeriode.replace('Rapor ', '')}
+      {pengampuSaja ? null : (
+        <LembarRapor sekolah={sekolah} siswa={currentSiswaData} kelas={selectedKelas} semester={isRapor ? selectedPeriode.replace('Rapor ', '') : selectedPeriode}
           daftarMapel={daftarNilaiMapel.map((it, i) => ({ no: i + 1, mapel: it.mapel, nilai: it.nilai === '' ? '-' : it.nilai, capai: it.capaian }))}
           pendukung={formP} wali={rombel ? rombel.wali : '...................'} waliGuru={waliGuru} />
-      ) : (
-      <>
-      <div className="bg-gray-200 p-6 rounded-lg flex flex-col items-center">
-        <h4 className="font-bold text-gray-700 mb-3 self-start"><i className="fas fa-eye text-blue-600"></i> Live Pratinjau Dokumen ({selectedPeriode})</h4>
-        
-        <div id="printable-a4-area" data-footer={`${currentSiswaData.nama} | Kelas ${String(selectedKelas).split(' - ')[0]} | ${sekolah.namaSekolah} | ${sekolah.tahunAjaran}`} className="bg-white w-full max-w-[750px] p-10 shadow-lg font-serif text-xs leading-relaxed relative border text-black space-y-4" style={{ fontFamily: "'Times New Roman', Times, 'Liberation Serif', serif" }}>
-          
-          <div className="text-center border-b-2 border-black pb-3">
-            <h2 className="font-bold text-sm uppercase tracking-wider">
-              {isRapor ? 'LAPORAN HASIL BELAJAR SEMESTER' : 'LAPORAN HASIL BELAJAR SISWA TENGAH SEMESTER'}
-            </h2>
-            <p className="text-[10px] text-gray-700 mt-1">Satuan Pendidikan : SDIT Annihayah | Tahun Pelajaran : {sekolah.tahunAjaran}</p>
-          </div>
-
-          <div className="border border-black p-3 text-xs space-y-1 bg-gray-50/50">
-            <div className="grid grid-cols-2 gap-2">
-              <div><span className="font-semibold">Nama Peserta Didik :</span> {currentSiswaData.nama}</div>
-              <div><span className="font-semibold">Kelas :</span> {selectedKelas}</div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div><span className="font-semibold">NIS / NISN :</span> {currentSiswaData.nis ? currentSiswaData.nis + ' / ' : ''}{currentSiswaData.nisn}</div>
-              <div><span className="font-semibold">Semester :</span> {selectedPeriode.includes('1') ? 'GANJIL (1)' : 'GENAP (2)'}</div>
-            </div>
-            <div><span className="font-semibold">Sekolah :</span> {sekolah.namaSekolah} ({sekolah.alamat})</div>
-          </div>
-
-          <div>
-            <h4 className="font-bold text-xs mb-1 uppercase bg-gray-200 p-1 border border-black">B. Hasil Belajar Mata Pelajaran</h4>
-            <table className="w-full text-xs border border-black">
-              <thead>
-                <tr className="bg-gray-100 text-center">
-                  <th className="border border-black p-1.5 w-10">No</th>
-                  <th className="border border-black p-1.5 text-center">Mata Pelajaran</th>
-                  <th className="border border-black p-1.5 w-16">Nilai Akhir</th>
-                  <th className="border border-black p-1.5 text-center">Capaian Kompetensi (CP/TP)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {daftarNilaiMapel.map((m, idx) => (
-                  <tr key={m.id}>
-                    <td className="border border-black p-1.5 text-center">{idx + 1}</td>
-                    <td className="border border-black p-1.5 font-medium">{m.mapel}</td>
-                    <td className="border border-black p-1.5 text-center font-bold">{m.nilai}</td>
-                    <td className="border border-black p-1.5">{m.capaian}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="border border-black p-3 text-xs space-y-1">
-            <h4 className="font-bold uppercase">C. Catatan Perkembangan Siswa</h4>
-            <p className="italic">{catatanRapor && catatanRapor.catatan ? catatanRapor.catatan : 'Catatan wali kelas diisi pada periode Rapor Semester.'}</p>
-          </div>
-
-          <div className="mt-6 flex justify-between items-end pt-2 text-xs">
-            <div className="text-center">
-              <p>Mengetahui,</p>
-              <p>Orang Tua/Wali,</p>
-              <br/><br/><br/>
-              <p className="underline font-bold">( ................................... )</p>
-            </div>
-            <div className="text-center">
-              <p>{sekolah.kota}, {tglCetak(sekolah, String(selectedPeriode).includes('PTS 1') ? 'tglCetakRaporPTS1' : 'tglCetakRaporPTS2')}</p>
-              <p>Wali Kelas,</p>
-              <br/><br/><br/>
-              <p className="font-bold underline">{rombel ? rombel.wali : '...................'}</p>
-              <p>NIP. {waliGuru && waliGuru.nip ? waliGuru.nip : '-'}</p>
-            </div>
-          </div>
-
-        </div>
-      </div>
-      </>
       )}
 
     </div>
@@ -1290,9 +1224,6 @@ const Leger = () => {
 
 
 // Lembar rapor A4 (Semester 1 / Semester 2). Dipakai oleh Cetak Rapor dan pratinjau langsung di Input Nilai.
-// Ukuran huruf nama pejabat pada tanda tangan: makin panjang nama, makin kecil (tidak terpotong / tidak turun baris)
-const ukuranNamaTtd = (s) => { const n = String(s || '').length; return n <= 40 ? 12 : n <= 48 ? 11 : n <= 56 ? 10 : n <= 66 ? 9 : 8; };
-
 // Satu baris profil: label berlebar tetap agar tanda titik dua (:) sejajar
 const BarisProfil = ({ l, v, w }) => (
   <div className="flex"><span className="font-semibold shrink-0" style={{ width: w }}>{l}</span><span className="shrink-0" style={{ width: '0.9rem' }}>:</span><span className="flex-1 min-w-0 text-justify">{v}</span></div>
@@ -1305,6 +1236,8 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
   const daftarRaporMapel = daftarMapel;
   const tingkat = tingkatDariKelas(kelasRapor);
   const keteranganKenaikan = tingkat >= 6 ? 'Lulus' : `Naik ke kelas ${tingkat + 1}`;
+  const pts = /^PTS/.test(String(semesterRapor));                                  // rapor tengah semester memakai tampilan yang sama
+  const kunciTanggal = pts ? (semesterRapor.includes('PTS 1') ? 'tglCetakRaporPTS1' : 'tglCetakRaporPTS2') : (semesterRapor.includes('Semester 1') ? 'tglCetakRaporSem1' : 'tglCetakRaporSem2');
   return (
     <>
       {/* Cetak: boleh 2 halaman, tetapi tabel/baris/blok tidak boleh terpotong di tengah; judul kolom diulang di halaman berikutnya */}
@@ -1334,16 +1267,16 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
           </div>
 
           <div className="rapor-judul text-center my-2">
-            <h2 className="font-extrabold text-[16px] uppercase tracking-wide">LAPORAN HASIL BELAJAR</h2>
+            <h2 className="font-extrabold text-[16px] uppercase tracking-wide">LAPORAN HASIL BELAJAR{pts ? ' TENGAH SEMESTER' : ''}</h2>
           </div>
 
           <table className="w-full text-[12px] border border-black">
             <thead>
               <tr className="bg-gray-100 text-center font-bold">
                 <th className="border border-black p-2 w-8">No</th>
-                <th className="border border-black p-2 w-36 text-center">Mata Pelajaran</th>
+                <th className="border border-black p-2 w-36 text-left">Mata Pelajaran</th>
                 <th className="border border-black p-2 w-12">Nilai Akhir</th>
-                <th className="border border-black p-2 text-center">Capaian Kompetensi</th>
+                <th className="border border-black p-2 text-left">Capaian Kompetensi</th>
               </tr>
             </thead>
             <tbody>
@@ -1363,18 +1296,18 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
               <table className="w-full text-[12px] border border-black">
                 <thead>
                   <tr className="bg-gray-100 text-center font-bold">
-                    <th className="border border-black p-1 w-10">No</th>
-                    <th className="border border-black p-1 text-center w-45">Kegiatan Ekstrakurikuler</th>
-                    <th className="border border-black p-1 w-20">Predikat</th>
-                    <th className="border border-black p-1 text-center">Keterangan</th>
+                    <th className="border border-black p-1.5 w-10">No</th>
+                    <th className="border border-black p-1.5 text-left w-40">Kegiatan Ekstrakurikuler</th>
+                    <th className="border border-black p-1.5 w-20">Predikat</th>
+                    <th className="border border-black p-1.5 text-left">Keterangan</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td className="border border-black p-1 text-center">1</td>
-                    <td className="border border-black p-1 text-center">{pendukung && pendukung.ekskul ? pendukung.ekskul : '-'}</td>
-                    <td className="border border-black p-1 text-center">{pendukung && pendukung.predikat ? pendukung.predikat : '-'}</td>
-                    <td className="border border-black p-1 text-center">{pendukung ? pendukung.ketEkskul : ''}</td>
+                    <td className="border border-black p-1.5 text-center">1</td>
+                    <td className="border border-black p-1.5 font-medium">{pendukung && pendukung.ekskul ? pendukung.ekskul : '-'}</td>
+                    <td className="border border-black p-1.5 text-center font-bold">{pendukung && pendukung.predikat ? pendukung.predikat : '-'}</td>
+                    <td className="border border-black p-1.5">{pendukung ? pendukung.ketEkskul : ''}</td>
                   </tr>
                 </tbody>
               </table>
@@ -1397,23 +1330,26 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
               </div>
             )}
 
-            {/* TANDA TANGAN: KEPALA SEKOLAH POSISINYA LEBIH KE BAWAH */}
-            <div className="rapor-blok pt-6 text-[12px] text-center" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'start', columnGap: '8px' }}>
-              {/* kiri: rata kiri margin · tengah: kepala sekolah · kanan: rata kanan margin */}
-              <div className="space-y-12 whitespace-nowrap" style={{ justifySelf: 'start' }}>
-                <p>Mengetahui,<br/>Orang Tua/Wali,</p>
-                <p className="font-bold underline">( ................................... )</p>
+            {/* TANDA TANGAN: tiga kolom berukuran huruf sama; nama sejajar; hanya nama yang bergaris bawah */}
+            <div className="rapor-blok pt-6 text-[12px] text-center" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+              <div className="flex flex-col items-center" style={{ flex: '0 1 auto' }}>
+                <p className="whitespace-nowrap">Mengetahui,<br/>Orang Tua/Wali,</p>
+                <div style={{ height: '4.5rem' }}></div>
+                <p className="font-bold underline whitespace-nowrap">( ................................... )</p>
               </div>
 
-              <div className="space-y-3 flex flex-col items-center mt-6 whitespace-nowrap">
-                <p>Mengetahui,<br/>Kepala Sekolah,</p>
-                <div className="w-14 h-14"></div>
-                <p className="font-bold" style={{ fontSize: ukuranNamaTtd(sekolah.kepsek) + 'px' }}>{sekolah.kepsek}<br/>NUPTK. {sekolah.nipKepsek || '-'}</p>
+              <div className="flex flex-col items-center" style={{ flex: '0 1 auto', maxWidth: '300px' }}>
+                <p className="whitespace-nowrap">Mengetahui,<br/>Kepala Sekolah,</p>
+                <div style={{ height: '4.5rem' }}></div>
+                <p className="font-bold underline">{sekolah.kepsek}</p>
+                <p className="font-bold">NUPTK. {sekolah.nipKepsek || '-'}</p>
               </div>
 
-              <div className="space-y-12 whitespace-nowrap" style={{ justifySelf: 'end' }}>
-                <p>{sekolah.kota}, {tglCetak(sekolah, semesterRapor.includes('Semester 1') ? 'tglCetakRaporSem1' : 'tglCetakRaporSem2')}<br/>Wali Kelas,</p>
-                <p className="font-bold" style={{ fontSize: ukuranNamaTtd(wali) + 'px' }}>{wali}<br/>NUPTK. {waliGuru && waliGuru.nip ? waliGuru.nip : '-'}</p>
+              <div className="flex flex-col items-center" style={{ flex: '0 1 auto', maxWidth: '300px' }}>
+                <p className="whitespace-nowrap">{sekolah.kota}, {tglCetak(sekolah, kunciTanggal)}<br/>Wali Kelas,</p>
+                <div style={{ height: '4.5rem' }}></div>
+                <p className="font-bold underline">{wali}</p>
+                <p className="font-bold">NUPTK. {waliGuru && waliGuru.nip ? waliGuru.nip : '-'}</p>
               </div>
             </div>
 
@@ -1456,14 +1392,42 @@ const CetakRapor = () => {
   const tingkat = tingkatDariKelas(kelasRapor);
   const keteranganKenaikan = tingkat >= 6 ? 'Lulus' : `Naik ke kelas ${tingkat + 1}`;
 
+  // Satu berkas berisi rapor SELURUH siswa rombel terpilih: tiap siswa mulai di halaman baru, footer memuat nama siswa masing-masing.
+  const unduhPdfRombel = () => {
+    const daftar = [...siswaKelas].sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+    if (!daftar.length) return showAlert('Rombel ini belum memiliki siswa.', 'error');
+    const semuaNilai = DB.rows('Nilai_Rapor').filter((n) => n.periode === periodeRapor);
+    const semuaCatatan = DB.rows('Catatan_Rapor').filter((c) => c.semester === (adaSemester2 ? 'Semester 2' : 'Semester 1'));
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;width:820px;';
+    document.body.appendChild(host);
+    const root = ReactDOM.createRoot(host);
+    try {
+      ReactDOM.flushSync(() => root.render(React.createElement(React.Fragment, null, daftar.map((s) => {
+        const nilaiS = semuaNilai.filter((n) => n.nisn === s.nisn);
+        const daftarMapel = mapelList.map((m, i) => { const n = nilaiS.find((x) => x.mapel === m.nama); return { no: i + 1, mapel: m.nama, nilai: n ? n.nilai : '-', capai: n ? n.capaian : '' }; });
+        const pend = semuaCatatan.find((c) => c.nisn === s.nisn) || null;
+        return React.createElement(LembarRapor, { key: s.nisn, sekolah, siswa: s, kelas: kelasRapor, semester: semesterRapor, daftarMapel, pendukung: pend, wali, waliGuru });
+      }))));
+      const bagian = Array.from(host.querySelectorAll('#printable-a4-area')).map((n) => ({ node: n, footer: n.getAttribute('data-footer') || '' }));
+      cetakBanyakDokumen(bagian);
+      showAlert(`Menyiapkan ${bagian.length} rapor. Di jendela cetak pilih tujuan "Save as PDF" lalu Simpan.`, 'info');
+    } finally { root.unmount(); host.remove(); }
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-lg shadow-sm border no-print">
-        <div className="flex justify-between items-center mb-4 pb-2 border-b">
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-4 pb-2 border-b">
           <h3 className="font-bold text-gray-700">Pusat Cetak Rapor Semester</h3>
-          <button onClick={() => cetakDokumenBersih('printable-a4-area')} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-2 shadow-sm">
-            <i className="fas fa-print"></i> Cetak Rapor Resmi A4 (PDF)
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => cetakDokumenBersih('printable-a4-area')} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-2 shadow-sm">
+              <i className="fas fa-print"></i> Cetak Rapor Resmi A4 (PDF)
+            </button>
+            <button onClick={unduhPdfRombel} disabled={!siswaKelas.length} className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-2 shadow-sm" title="Satu berkas PDF berisi rapor semua siswa pada kelas terpilih">
+              <i className="fas fa-file-pdf"></i> Unduh PDF Satu Rombel ({siswaKelas.length} siswa)
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
