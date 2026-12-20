@@ -35,6 +35,65 @@ const MENU = [
   { id: 'pengaturan', label: 'Pengaturan Sistem', ikon: 'fa-cog', judul: 'Pengaturan Sistem Sekolah', Komponen: Pengaturan, peran: PENGELOLA }
 ];
 
+// ---------------------------------------------------------------------------
+// BERANDA: layar sambutan setelah login. Menutup menu dan konten; empat ikon pintasan mengarah ke fitur utama.
+// ---------------------------------------------------------------------------
+const PINTASAN = [
+  { id: 'data', label: 'Data', ikon: 'fa-database', warna: 'from-sky-400 to-blue-600', isi: [['datasiswa', 'Data Siswa', 'fa-user-graduate'], ['dataguru', 'Data Guru', 'fa-chalkboard-teacher']] },
+  { id: 'rapor', label: 'Rapor', ikon: 'fa-file-alt', warna: 'from-amber-400 to-orange-600', isi: [['inputnilai', 'Input Nilai Akademik', 'fa-edit'], ['cptp', 'Kelola CP / TP', 'fa-bullseye']] },
+  { id: 'cetak', label: 'Cetak', ikon: 'fa-print', warna: 'from-fuchsia-400 to-purple-600', isi: [['kartuqr', 'Cetak QR', 'fa-qrcode'], ['kartupelajar', 'Cetak Kartu Pelajar', 'fa-id-card'], ['label', 'Cetak Label', 'fa-tags']] },
+  { id: 'kamera', label: 'Kamera', ikon: 'fa-camera', warna: 'from-rose-400 to-red-600', isi: [['absensi', 'Absensi QR', 'fa-camera']] }
+];
+
+const Beranda = ({ menuTampil, buka, semuaMenu, tutup, nama, peran, sekolah }) => {
+  const [terbuka, setTerbuka] = useState(null);                       // id pintasan yang sedang dibuka
+  const jam = new Date().getHours();
+  const sapa = jam >= 4 && jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
+  const ada = {}; menuTampil.forEach((m) => { if (m.id) ada[m.id] = true; });
+  const tile = PINTASAN.map((p) => ({ ...p, isi: p.isi.filter(([id]) => ada[id]) })).filter((p) => p.isi.length);
+  const aktif = tile.find((p) => p.id === terbuka);
+  const klik = (p) => { if (p.isi.length === 1) buka(p.isi[0][0]); else setTerbuka(terbuka === p.id ? null : p.id); };
+  return (
+    <div className="fixed inset-0 z-[35] overflow-y-auto bg-gradient-to-br from-green-800 via-emerald-700 to-teal-600 text-white no-print">
+      <LatarBahagia pesan="Pilih ikon di atas ya! 😊" />
+      <div className="relative z-10 min-h-full flex flex-col items-center justify-center px-5 py-10 text-center">
+        {sekolah.logoUrl && <img src={sekolah.logoUrl} alt="Logo" className="w-20 h-20 object-contain bg-white rounded-full p-1 shadow-lg mb-4" />}
+        <p className="text-lg md:text-xl font-semibold text-emerald-100" style={{ fontFamily: "'Times New Roman', serif" }}>Assalamu’alaikum Warahmatullahi Wabarakatuh</p>
+        <h1 className="text-3xl md:text-5xl font-extrabold mt-2 drop-shadow">{sapa}, {nama}!</h1>
+        <p className="mt-2 text-emerald-100 text-sm md:text-base">Selamat datang di <b>SIM {sekolah.namaSekolah}</b> · {NAMA_ROLE[peran]}</p>
+        <p className="text-xs text-emerald-200 mt-1">{tanggalHariIni()}</p>
+
+        <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 w-full max-w-3xl">
+          {tile.map((p) => (
+            <button key={p.id} onClick={() => klik(p)} className={`group rounded-3xl p-5 md:p-6 bg-gradient-to-br ${p.warna} shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all ${terbuka === p.id ? 'ring-4 ring-white' : ''}`}>
+              <i className={`fas ${p.ikon} text-4xl md:text-5xl drop-shadow group-hover:scale-110 transition-transform`}></i>
+              <p className="mt-3 font-extrabold text-lg">{p.label}</p>
+            </button>
+          ))}
+        </div>
+
+        {aktif && (
+          <div className="mt-6 w-full max-w-3xl bg-white/95 text-gray-800 rounded-2xl shadow-2xl p-4">
+            <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">{aktif.label}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {aktif.isi.map(([id, label, ikon]) => (
+                <button key={id} onClick={() => buka(id)} className="flex items-center gap-3 text-left bg-green-50 hover:bg-green-100 border border-green-200 rounded-xl px-4 py-3 font-semibold text-green-800">
+                  <i className={`fas ${ikon} text-xl w-6 text-center`}></i><span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm">
+          <button onClick={semuaMenu} className="bg-white/20 hover:bg-white/30 border border-white/40 rounded-full px-5 py-2 font-semibold"><i className="fas fa-bars mr-2"></i>Semua Menu</button>
+          <button onClick={tutup} className="bg-white text-green-800 hover:bg-emerald-50 rounded-full px-5 py-2 font-bold shadow"><i className="fas fa-tachometer-alt mr-2"></i>Lanjut ke Halaman Utama</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const App = ({ onKeluar }) => {
   const DB = useDB();
   const sekolah = DB.pengaturan;
@@ -49,13 +108,15 @@ const App = ({ onKeluar }) => {
   const [activeMenu, setActiveMenu] = useState(() => (menuTampil.find((m) => m.id) || {}).id);
   const [menuBuka, setMenuBuka] = useState(() => window.innerWidth >= 768);   // terbuka di layar lebar saat awal; tertutup otomatis setelah memilih fitur
   const [menuUser, setMenuUser] = useState(false);
+  const [beranda, setBeranda] = useState(true);                  // layar sambutan setelah login
   const [gantiSandi, setGantiSandi] = useState(false);
   const aktif = menuTampil.find((m) => m.id === activeMenu) || menuTampil.find((m) => m.id);
   const Halaman = aktif.Komponen;
-  const pilih = (id) => { setActiveMenu(id); setMenuBuka(false); };
+  const pilih = (id) => { setActiveMenu(id); setMenuBuka(false); setBeranda(false); };
 
   return (
     <div className="min-h-screen bg-gray-100 flex font-sans">
+      {beranda && <Beranda menuTampil={menuTampil} buka={pilih} semuaMenu={() => { setBeranda(false); setMenuBuka(true); }} tutup={() => setBeranda(false)} nama={DB.user.nama} peran={role} sekolah={sekolah} />}
       {menuBuka && <div className="fixed inset-0 bg-black/40 z-20 md:hidden no-print" onClick={() => setMenuBuka(false)}></div>}
 
       <aside className={`w-64 bg-green-800 text-white flex-col no-print shadow-xl z-30 h-screen fixed md:sticky top-0 ${menuBuka ? 'flex' : 'hidden'}`}>
@@ -83,6 +144,7 @@ const App = ({ onKeluar }) => {
             <span className="truncate text-green-700 uppercase tracking-wider">{aktif.judul}</span>
           </h2>
           <div className="flex items-center gap-3 relative">
+            <button onClick={() => setBeranda(true)} className="text-gray-500 hover:text-green-700 text-sm" title="Beranda" aria-label="Beranda"><i className="fas fa-home"></i></button>
             <button onClick={DB.muatUlang} className="text-gray-500 hover:text-green-700 text-sm" title="Muat ulang data dari database"><i className="fas fa-sync-alt"></i></button>
             <button onClick={() => setMenuUser(!menuUser)} className="flex items-center gap-3 text-left">
               <div className="text-right hidden sm:block"><p className="text-sm font-bold text-gray-700 leading-tight">{DB.user.nama}</p><p className="text-[10px] text-green-600">{NAMA_ROLE[role]}</p></div>

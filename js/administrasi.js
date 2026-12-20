@@ -1249,19 +1249,16 @@ const CetakLabel = () => {
   const halaman = [];
   for (let i = 0; i < slot.length; i += perHalaman) halaman.push(slot.slice(i, i + perHalaman));
   const ubahUkuran = (k, v) => setUkuran({ ...ukuran, [jenis]: { ...u, [k]: Math.max(20, Math.min(190, Number(v) || 0)) } });
-  const tahun = sekolah.tahunAjaran;
-  const kelasPendek = (k) => String(k || '').split(' - ')[0];
 
   const Label = ({ s }) => (
     <div className={`lb lb-${jenis}`} style={{ width: u.w + 'mm', height: u.h + 'mm', border: garis ? '0.2mm dashed #888' : '0.2mm solid transparent' }}>
       <div className="lb-kop">
         {sekolah.logoUrl && <img src={sekolah.logoUrl} alt="" />}
-        <div><b>{sekolah.namaSekolah}</b><span>{jenis === 'rapor' ? 'LAPORAN HASIL BELAJAR (RAPOR)' : 'BERKAS PESERTA DIDIK'}</span></div>
+        <div><b>{sekolah.namaSekolah}</b>{jenis === 'bantex' && <span>BERKAS PESERTA DIDIK</span>}</div>
       </div>
       <div className="lb-nama">{s.nama}</div>
       <div className="lb-info">
         <div><span>NISN</span>: {s.nisn}{s.nis ? <>&nbsp;&nbsp;&nbsp;<span>NIS</span>: {s.nis}</> : null}</div>
-        <div><span>Kelas</span>: {kelasPendek(s.kelas)}&nbsp;&nbsp;&nbsp;<span>Tahun Pelajaran</span>: {tahun}</div>
         {jenis === 'bantex' && <div><span>Tempat/Tgl Lahir</span>: {[s.tempatLahir, tanggalPanjang(s.tglLahir)].filter(Boolean).join(', ') || '-'}</div>}
       </div>
     </div>
