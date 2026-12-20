@@ -1193,6 +1193,254 @@ const KartuBelakang = ({ s, sekolah }) => {
   );
 };
 
+// ---------------------------------------------------------------------------
+// KARTU NISN — memakai templat gambar (img/kartu-nisn-identitas.png dan img/kartu-nisn-judul.png). Ganti berkas gambar
+// dengan versi beresolusi lebih tinggi (nama sama) bila ingin hasil cetak lebih tajam.
+// ---------------------------------------------------------------------------
+const KartuNisnIdentitas = ({ s }) => {
+  const jk = /^l/i.test(s.jk || '') ? 'Laki-laki' : /^p/i.test(s.jk || '') ? 'Perempuan' : '-';
+  const ttl = [s.tempatLahir, tanggalPanjang(s.tglLahir)].filter(Boolean).join(', ');
+  const Baris = ({ l, v }) => <div className="kn-baris"><span className="kn-l">{l}</span><span className="kn-t">:</span><span className="kn-v">{v || '-'}</span></div>;
+  return (
+    <div className="kn kn-id">
+      <div className="kn-foto"><img src={s.foto ? fotoBesar(s.foto) : FOTO_KOSONG} alt="" /></div>
+      <div className="kn-data">
+        <div className="kn-nisn-l">Nomor Induk Siswa Nasional</div>
+        <div className="kn-nisn">{s.nisn}</div>
+        <Baris l="Nama" v={s.nama} />
+        <Baris l="Tempat/Tgl Lahir" v={ttl} />
+        <Baris l="Jenis Kelamin" v={jk} />
+        <Baris l="Nama Ibu" v={s.namaIbu} />
+      </div>
+    </div>
+  );
+};
+const KartuNisnJudul = () => <div className="kn kn-judul"></div>;
+
+// ===========================================================================
+//  CETAK LABEL (rapor / bantex) — label tempel berisi identitas siswa, disusun otomatis pada kertas A4
+// ===========================================================================
+const CetakLabel = () => {
+  const DB = useDB();
+  const sekolah = useSekolah();
+  const [jenis, setJenis] = useState('rapor');
+  const [ukuran, setUkuran] = useState({ rapor: { w: 95, h: 38 }, bantex: { w: 95, h: 54 } });
+  const [gap, setGap] = useState(2);
+  const [garis, setGaris] = useState(true);
+  const [kelas, setKelas] = useState('');
+  const [cari, setCari] = useState('');
+  const [pilih, setPilih] = useState({});
+  const [mulaiDari, setMulaiDari] = useState(1);     // posisi label pertama (untuk kertas label yang sebagian sudah terpakai)
+  const u = ukuran[jenis];
+
+  const semua = DB.rows('Siswa').filter((s) => ['Nonaktif', 'Pindah', 'Lulus'].indexOf(s.status) < 0 && s.kelas);
+  const daftarKelas = [...new Set(semua.map((s) => s.kelas))].sort();
+  const q = cari.trim().toLowerCase();
+  const tersaring = semua.filter((s) => (!kelas || s.kelas === kelas) && (!q || `${s.nama} ${s.nisn} ${s.nis || ''}`.toLowerCase().includes(q)))
+    .sort((a, b) => String(a.kelas).localeCompare(String(b.kelas)) || String(a.nama).localeCompare(String(b.nama)));
+  const terpilih = tersaring.filter((s) => pilih[s.nisn]);
+  const cetak = terpilih.length ? terpilih : tersaring;
+
+  const kolom = Math.max(1, Math.floor((194 + gap) / (u.w + gap)));
+  const baris = Math.max(1, Math.floor((281 + gap) / (u.h + gap)));
+  const perHalaman = kolom * baris;
+  const awal = Math.max(0, Math.min(perHalaman - 1, Number(mulaiDari) - 1));
+  const slot = [...Array(awal).fill(null), ...cetak];            // slot kosong di awal untuk kertas label yang sudah terpakai
+  const halaman = [];
+  for (let i = 0; i < slot.length; i += perHalaman) halaman.push(slot.slice(i, i + perHalaman));
+  const ubahUkuran = (k, v) => setUkuran({ ...ukuran, [jenis]: { ...u, [k]: Math.max(20, Math.min(190, Number(v) || 0)) } });
+  const tahun = sekolah.tahunAjaran;
+  const kelasPendek = (k) => String(k || '').split(' - ')[0];
+
+  const Label = ({ s }) => (
+    <div className={`lb lb-${jenis}`} style={{ width: u.w + 'mm', height: u.h + 'mm', border: garis ? '0.2mm dashed #888' : '0.2mm solid transparent' }}>
+      <div className="lb-kop">
+        {sekolah.logoUrl && <img src={sekolah.logoUrl} alt="" />}
+        <div><b>{sekolah.namaSekolah}</b><span>{jenis === 'rapor' ? 'LAPORAN HASIL BELAJAR (RAPOR)' : 'BERKAS PESERTA DIDIK'}</span></div>
+      </div>
+      <div className="lb-nama">{s.nama}</div>
+      <div className="lb-info">
+        <div><span>NISN</span>: {s.nisn}{s.nis ? <>&nbsp;&nbsp;&nbsp;<span>NIS</span>: {s.nis}</> : null}</div>
+        <div><span>Kelas</span>: {kelasPendek(s.kelas)}&nbsp;&nbsp;&nbsp;<span>Tahun Pelajaran</span>: {tahun}</div>
+        {jenis === 'bantex' && <div><span>Tempat/Tgl Lahir</span>: {[s.tempatLahir, tanggalPanjang(s.tglLahir)].filter(Boolean).join(', ') || '-'}</div>}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <style>{`
+        .lb { box-sizing: border-box; padding: 2.2mm 3.5mm; overflow: hidden; font-family: Arial, Helvetica, sans-serif; color: #111; display: flex; flex-direction: column; justify-content: space-between; break-inside: avoid; page-break-inside: avoid; border-radius: 1.5mm; }
+        .lb-kop { display: flex; align-items: center; gap: 2mm; border-bottom: 0.3mm solid #166534; padding-bottom: 1mm; }
+        .lb-kop img { width: 8mm; height: 8mm; object-fit: contain; flex: none; }
+        .lb-kop div { display: flex; flex-direction: column; line-height: 1.15; }
+        .lb-kop b { font-size: 8.5pt; } .lb-kop span { font-size: 6.5pt; letter-spacing: .15mm; color: #166534; font-weight: 700; }
+        .lb-nama { font-weight: 800; text-transform: uppercase; text-align: center; line-height: 1.1; }
+        .lb-rapor .lb-nama { font-size: 12pt; } .lb-bantex .lb-nama { font-size: 16pt; }
+        .lb-info { font-size: 7.5pt; line-height: 1.35; } .lb-bantex .lb-info { font-size: 9pt; line-height: 1.5; }
+        .lb-info span { display: inline-block; font-weight: 700; } 
+        .lb-rapor .lb-info span { min-width: 7mm; } .lb-bantex .lb-info span { min-width: 9mm; }
+        .halaman-lb { width: 194mm; height: 281mm; display: grid; justify-content: center; align-content: start; overflow: hidden; }
+        .lb-kosong { visibility: hidden; }
+        @media screen { .halaman-lb { margin-bottom: 6mm; outline: 1px dashed #9ca3af; background: #fff; } }
+        @media print { @page { size: A4 portrait; margin: 8mm; } .halaman-lb { break-after: page; page-break-after: always; } .halaman-lb:last-child { break-after: auto; page-break-after: auto; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+      `}</style>
+
+      <div className="bg-white p-4 rounded-lg shadow-sm border space-y-3 no-print">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
+          <div className="flex flex-wrap gap-2 items-center">
+            <div className="flex">
+              {[['rapor', 'Label Rapor'], ['bantex', 'Label Bantex']].map(([k, l]) => <button key={k} onClick={() => setJenis(k)} className={`px-4 py-2 text-sm font-bold first:rounded-l last:rounded-r border ${jenis === k ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>{l}</button>)}
+            </div>
+            <select value={kelas} onChange={(e) => setKelas(e.target.value)} className="border p-2 rounded text-sm bg-white"><option value="">Semua kelas</option>{daftarKelas.map((k) => <option key={k}>{k}</option>)}</select>
+            <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama / NISN / NIS…" className="border p-2 rounded text-sm w-52" />
+          </div>
+          <button onClick={() => window.print()} disabled={!cetak.length} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded font-bold text-sm"><i className="fas fa-print mr-1"></i> Cetak {cetak.length} Label</button>
+        </div>
+        <div className="flex flex-wrap items-end gap-3 text-xs">
+          <label>Lebar label (mm)<input type="number" value={u.w} onChange={(e) => ubahUkuran('w', e.target.value)} className="block border p-1.5 rounded w-24 mt-0.5" /></label>
+          <label>Tinggi label (mm)<input type="number" value={u.h} onChange={(e) => ubahUkuran('h', e.target.value)} className="block border p-1.5 rounded w-24 mt-0.5" /></label>
+          <label>Jarak antar label (mm)<input type="number" value={gap} onChange={(e) => setGap(Math.max(0, Math.min(10, Number(e.target.value) || 0)))} className="block border p-1.5 rounded w-24 mt-0.5" /></label>
+          <label>Mulai dari label ke-<input type="number" min="1" max={perHalaman} value={mulaiDari} onChange={(e) => setMulaiDari(e.target.value)} className="block border p-1.5 rounded w-24 mt-0.5" /></label>
+          <label className="flex items-center gap-1.5 pb-2"><input type="checkbox" checked={garis} onChange={(e) => setGaris(e.target.checked)} /> Garis potong putus-putus</label>
+          <span className="text-gray-500 pb-2">Susunan: {kolom} kolom × {baris} baris = {perHalaman} label per halaman A4</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button onClick={() => { const p = { ...pilih }; tersaring.forEach((s) => { p[s.nisn] = true; }); setPilih(p); }} className="border px-2.5 py-1 rounded hover:bg-gray-50">Pilih semua hasil</button>
+          <button onClick={() => setPilih({})} className="border px-2.5 py-1 rounded hover:bg-gray-50">Kosongkan pilihan</button>
+          <span className="text-gray-500">{terpilih.length ? `${terpilih.length} siswa dipilih` : `Tidak ada yang dipilih → semua ${tersaring.length} siswa hasil filter dicetak`}</span>
+        </div>
+        <div className="max-h-40 overflow-y-auto border rounded divide-y text-sm">
+          {tersaring.map((s) => (
+            <label key={s.nisn} className="flex items-center gap-2 px-3 py-1.5 hover:bg-gray-50 cursor-pointer">
+              <input type="checkbox" checked={!!pilih[s.nisn]} onChange={(e) => setPilih({ ...pilih, [s.nisn]: e.target.checked })} />
+              <span className="flex-1 truncate">{s.nama}</span><span className="text-xs text-gray-500">{s.kelas} · {s.nisn}</span>
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-gray-500">Saat mencetak: kertas A4, skala 100% (jangan "Muat ke halaman"), margin bawaan/tidak ada. Atur lebar dan tinggi sesuai kertas label Anda (mis. 95 × 38 mm = 14 label per lembar). Bila lembar label sudah terpakai sebagian, isi "Mulai dari label ke-".</p>
+      </div>
+
+      {!cetak.length ? <KosongInfo teks="Tidak ada siswa untuk dicetak." /> : (
+        <div className="bg-gray-300 p-3 rounded-lg overflow-x-auto">
+          <div id="printable-a4-area" className="mx-auto" style={{ width: '194mm', padding: 0 }}>
+            {halaman.map((hal, hi) => (
+              <div key={hi} className="halaman-lb" style={{ gridTemplateColumns: `repeat(${kolom}, ${u.w}mm)`, gridAutoRows: u.h + 'mm', gap: gap + 'mm' }}>
+                {hal.map((s, i) => s ? <Label key={s.nisn + i} s={s} /> : <div key={'k' + i} className="lb lb-kosong" style={{ width: u.w + 'mm', height: u.h + 'mm' }}></div>)}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ===========================================================================
+//  REKAP ABSENSI BULANAN (siswa per rombel / guru) — pratinjau + cetak (A4 lanskap)
+// ===========================================================================
+const RekapAbsensiBulanan = ({ jenis }) => {
+  const DB = useDB();
+  const sekolah = useSekolah();
+  const guru = jenis === 'guru';
+  const rombelList = DB.rows('Rombel');
+  const [bulan, setBulan] = useState(hariIniISO().slice(0, 7));
+  const [kelas, setKelas] = useState(rombelList[0] ? rombelList[0].kelas : '');
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    let batal = false; setRows(null);
+    apiPanggil('rekapAbsensi', { jenis, bulan }).then((r) => { if (!batal) setRows(r.data); })
+      .catch((e) => { if (!batal) { showAlert('Gagal memuat rekap: ' + e.message, 'error'); setRows([]); } });
+    return () => { batal = true; };
+  }, [jenis, bulan]);
+
+  const [th, bl] = bulan.split('-').map(Number);
+  const hari = Array.from({ length: new Date(th, bl, 0).getDate() }, (_, i) => { const d = i + 1; const dow = new Date(th, bl - 1, d).getDay(); return { d, akhirPekan: dow === 0 || dow === 6, iso: `${bulan}-${String(d).padStart(2, '0')}` }; });
+  const namaBulan = `${BULAN_ID[bl - 1]} ${th}`;
+  const rombel = rombelList.find((r) => r.kelas === kelas) || {};
+  const waliGuru = DB.rows('Guru').find((g) => g.nama === rombel.wali);
+  const urutNama = (a, b) => String(a.nama).localeCompare(String(b.nama));
+
+  let baris = [], hariEfektif = 0, kolomTotal = [];
+  if (rows) {
+    if (!guru) {
+      const siswa = DB.rows('Siswa').filter((s) => s.kelas === kelas).sort(urutNama);
+      const nisnKelas = {}; siswa.forEach((s) => { nisnKelas[s.nisn] = true; });
+      const peta = {}, adaHari = {};
+      rows.forEach((r) => { peta[r.nisn + '|' + r.tanggal] = r.status; if (nisnKelas[r.nisn]) adaHari[r.tanggal] = true; });
+      hariEfektif = Object.keys(adaHari).length;
+      const SIMBOL = { Hadir: 'H', Sakit: 'S', Izin: 'I', Alpha: 'A' };
+      kolomTotal = ['H', 'S', 'I', 'A'];
+      baris = siswa.map((s, i) => { const sel = hari.map((h) => SIMBOL[peta[s.nisn + '|' + h.iso]] || ''); return { no: i + 1, nama: s.nama, sel, tot: kolomTotal.map((k) => sel.filter((x) => x === k).length) }; });
+    } else {
+      const guruList = [...DB.rows('Guru')].sort(urutNama);
+      const peta = {}, adaHari = {};
+      rows.forEach((r) => { peta[r.guru + '|' + r.tanggal] = r; adaHari[r.tanggal] = true; });
+      hariEfektif = Object.keys(adaHari).length;
+      const kode = (r) => !r ? '' : r.statusHari === 'Hadir' ? (r.statusMasuk === 'Terlambat' ? 'T' : 'H') : r.statusHari === 'Sakit' ? 'S' : r.statusHari === 'Izin' ? 'I' : r.statusHari === 'Dinas Luar' ? 'D' : r.statusHari === 'Alpha' ? 'A' : '';
+      kolomTotal = ['H', 'T', 'S', 'I', 'D', 'A'];
+      baris = guruList.map((g, i) => { const sel = hari.map((h) => kode(peta[g.nama + '|' + h.iso])); return { no: i + 1, nama: g.nama, sel, tot: kolomTotal.map((k) => sel.filter((x) => x === k).length) }; });
+    }
+  }
+  const warna = { H: '', T: 'text-orange-600 font-bold', S: 'text-blue-700 font-bold', I: 'text-amber-700 font-bold', D: 'text-purple-700 font-bold', A: 'text-red-600 font-bold' };
+  const judulTotal = { H: 'H', T: 'T', S: 'S', I: 'I', D: 'D', A: 'A' };
+  const cell = 'border border-black text-center';
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 no-print">
+        <div className="flex flex-wrap gap-2 items-center">
+          <input type="month" value={bulan} onChange={(e) => e.target.value && setBulan(e.target.value)} className="border p-2 rounded text-sm" />
+          {!guru && <select value={kelas} onChange={(e) => setKelas(e.target.value)} className="border p-2 rounded text-sm bg-white">{rombelList.map((r) => <option key={r.id} value={r.kelas}>{r.kelas}</option>)}</select>}
+        </div>
+        <button disabled={rows === null || !baris.length} onClick={() => cetakDokumenBersih('rekap-absensi-area', { ukuran: 'A4 landscape', margin: '10mm 10mm 14mm', font: 'Arial, Helvetica, sans-serif' })} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded font-bold text-sm"><i className="fas fa-print mr-1"></i> Cetak Rekap</button>
+      </div>
+      {rows === null ? <KosongInfo teks="Memuat data absensi…" /> : !baris.length ? <KosongInfo teks={guru ? 'Belum ada data guru.' : 'Rombel ini belum memiliki siswa.'} /> : (
+        <div className="overflow-x-auto bg-gray-200 p-3 rounded">
+          <div id="rekap-absensi-area" data-footer={`Rekap Absensi ${guru ? 'Guru' : 'Siswa ' + String(kelas).split(' - ')[0]} | ${namaBulan} | ${sekolah.namaSekolah} | ${sekolah.tahunAjaran}`}
+            className="bg-white text-black p-5 text-[10px] leading-tight mx-auto" style={{ width: '1050px', fontFamily: 'Arial, Helvetica, sans-serif' }}>
+            <div className="rapor-judul text-center mb-2">
+              <p className="font-bold text-[13px] uppercase">{sekolah.namaSekolah}</p>
+              <p className="font-bold text-[12px] uppercase">REKAP ABSENSI {guru ? 'GURU' : 'SISWA'} BULAN {namaBulan}</p>
+            </div>
+            <div className="flex justify-between mb-2 text-[11px]">
+              <span>{guru ? 'Seluruh Guru' : <>Kelas : <b>{kelas}</b> &nbsp;&nbsp;&nbsp; Wali Kelas : <b>{rombel.wali || '-'}</b></>}</span>
+              <span>Tahun Ajaran : <b>{sekolah.tahunAjaran}</b> &nbsp;&nbsp;&nbsp; Hari tercatat : <b>{hariEfektif}</b></span>
+            </div>
+            <table className="w-full border border-black" style={{ tableLayout: 'fixed' }}>
+              <colgroup><col style={{ width: '26px' }} /><col style={{ width: '190px' }} />{hari.map((h) => <col key={h.d} />)}{kolomTotal.map((k) => <col key={k} style={{ width: '26px' }} />)}</colgroup>
+              <thead>
+                <tr className="bg-gray-200">
+                  <th className={cell} rowSpan={2}>No</th><th className={cell + ' text-left px-1'} rowSpan={2}>Nama</th>
+                  <th className={cell} colSpan={hari.length}>Tanggal</th><th className={cell} colSpan={kolomTotal.length}>Jumlah</th>
+                </tr>
+                <tr className="bg-gray-200">
+                  {hari.map((h) => <th key={h.d} className={cell + (h.akhirPekan ? ' bg-gray-400' : '')}>{h.d}</th>)}
+                  {kolomTotal.map((k) => <th key={k} className={cell}>{judulTotal[k]}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {baris.map((b) => (
+                  <tr key={b.no}>
+                    <td className={cell}>{b.no}</td><td className={cell + ' text-left px-1 whitespace-nowrap overflow-hidden'}>{b.nama}</td>
+                    {b.sel.map((v, i) => <td key={i} className={cell + ' ' + (hari[i].akhirPekan ? 'bg-gray-300 ' : '') + (warna[v] || '')}>{v}</td>)}
+                    {b.tot.map((n, i) => <td key={i} className={cell + ' font-bold'}>{n || ''}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-[10px]">Keterangan: <b>H</b> = Hadir{guru ? ', ' : ', '}{guru && <><b>T</b> = Hadir terlambat, </>}<b>S</b> = Sakit, <b>I</b> = Izin, {guru && <><b>D</b> = Dinas Luar, </>}<b>A</b> = Alpha. Kolom abu-abu = Sabtu/Minggu.{guru ? ' Jumlah H belum termasuk T.' : ''}</p>
+            <div className="rapor-blok flex justify-between mt-5 text-[11px] text-center">
+              <div><p>Mengetahui,<br />Kepala Sekolah,</p><div style={{ height: '3.2rem' }}></div><p className="font-bold underline">{sekolah.kepsek}</p><p className="font-bold">NUPTK. {sekolah.nipKepsek || '-'}</p></div>
+              <div><p>{sekolah.kota}, {tanggalHariIni()}<br />{guru ? 'Operator Sekolah,' : 'Wali Kelas,'}</p><div style={{ height: '3.2rem' }}></div><p className="font-bold underline">{guru ? DB.user.nama : (rombel.wali || '.....................')}</p>{!guru && <p className="font-bold">NUPTK. {waliGuru && waliGuru.nip ? waliGuru.nip : '-'}</p>}</div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const KartuPelajar = () => {
   const DB = useDB();
   const sekolah = useSekolah();
@@ -1201,6 +1449,8 @@ const KartuPelajar = () => {
   const [kelas, setKelas] = useState('');
   const [cari, setCari] = useState('');
   const [mode, setMode] = useState('berdampingan');
+  const [jenisKartu, setJenisKartu] = useState('pelajar');          // 'pelajar' | 'nisn'
+  const nisn = jenisKartu === 'nisn';
   const [pilih, setPilih] = useState({});
   useEffect(() => {
     apiPanggil('daftarQR').then((res) => { const m = {}; res.data.siswa.forEach((s) => { m[s.nisn] = s.kode; }); setQr(m); setSiap(true); })
@@ -1262,6 +1512,13 @@ const KartuPelajar = () => {
         .halaman-kp { width: 194mm; height: 279mm; display: flex; flex-direction: column; align-items: center; gap: 1.5mm; overflow: hidden; }
         .kp-baris-kartu { display: flex; gap: 3mm; justify-content: center; width: 100%; }
         .kp-kosong { width: 85.6mm; height: 54mm; flex: none; }
+        .kn { width: 85.6mm; height: 54mm; position: relative; border-radius: 3mm; overflow: hidden; flex: none; background-size: 100% 100%; background-repeat: no-repeat; box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; color: #0b2a4a; break-inside: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .kn-id { background-image: url(img/kartu-nisn-identitas.png); } .kn-judul { background-image: url(img/kartu-nisn-judul.png); }
+        .kn-foto { position: absolute; left: 3.5mm; top: 20.6mm; width: 20.8mm; height: 24.6mm; background: #fff; overflow: hidden; border: 0.2mm solid #7fb2d8; box-sizing: border-box; }
+        .kn-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .kn-data { position: absolute; left: 28.5mm; top: 17.5mm; right: 3.5mm; font-size: 6.6pt; line-height: 1.28; }
+        .kn-nisn-l { font-size: 5.8pt; color: #35618f; } .kn-nisn { font-size: 12pt; font-weight: 800; letter-spacing: .25mm; color: #0b3b73; margin-bottom: 1.2mm; }
+        .kn-baris { display: flex; } .kn-l { width: 15.5mm; flex: none; } .kn-t { width: 2mm; flex: none; } .kn-v { flex: 1; min-width: 0; font-weight: 700; text-transform: uppercase; word-break: break-word; }
         @media screen { .halaman-kp { margin-bottom: 6mm; outline: 1px dashed #9ca3af; background: #fff; } }
         @media print { @page { size: A4 portrait; margin: 8mm; } .halaman-kp { break-after: page; page-break-after: always; } .halaman-kp:last-child { break-after: auto; page-break-after: auto; } }
       `}</style>
@@ -1271,10 +1528,14 @@ const KartuPelajar = () => {
           <div className="flex flex-wrap gap-2 items-center">
             <select value={kelas} onChange={(e) => setKelas(e.target.value)} className="border p-2 rounded text-sm bg-white"><option value="">Semua kelas</option>{daftarKelas.map((k) => <option key={k}>{k}</option>)}</select>
             <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama / NISN / NIS…" className="border p-2 rounded text-sm w-56" />
+            <select value={jenisKartu} onChange={(e) => setJenisKartu(e.target.value)} className="border p-2 rounded text-sm bg-white font-semibold">
+              <option value="pelajar">Kartu Pelajar</option>
+              <option value="nisn">Kartu NISN</option>
+            </select>
             <select value={mode} onChange={(e) => setMode(e.target.value)} className="border p-2 rounded text-sm bg-white">
-              <option value="berdampingan">Depan + belakang berdampingan</option>
-              <option value="depan">Hanya sisi depan</option>
-              <option value="belakang">Hanya sisi belakang (cermin, untuk bolak-balik)</option>
+              <option value="berdampingan">{nisn ? 'Identitas + judul berdampingan' : 'Depan + belakang berdampingan'}</option>
+              <option value="depan">{nisn ? 'Hanya sisi identitas (foto & data)' : 'Hanya sisi depan'}</option>
+              <option value="belakang">{nisn ? 'Hanya sisi judul (cermin, untuk bolak-balik)' : 'Hanya sisi belakang (cermin, untuk bolak-balik)'}</option>
             </select>
           </div>
           <button onClick={() => window.print()} disabled={!cetak.length} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded font-bold text-sm"><i className="fas fa-print mr-1"></i> Cetak {cetak.length} Kartu</button>
@@ -1303,13 +1564,13 @@ const KartuPelajar = () => {
             {halaman.map((hal, hi) => (
               <div key={hi} className="halaman-kp">
                 {mode === 'berdampingan' && hal.map((s) => (
-                  <div key={s.nisn} className="kp-baris-kartu"><KartuDepan sekolah={sekolah} kode={qr[s.nisn]} /><KartuBelakang s={s} sekolah={sekolah} /></div>
+                  <div key={s.nisn} className="kp-baris-kartu">{nisn ? <><KartuNisnIdentitas s={s} /><KartuNisnJudul /></> : <><KartuDepan sekolah={sekolah} kode={qr[s.nisn]} /><KartuBelakang s={s} sekolah={sekolah} /></>}</div>
                 ))}
                 {mode === 'depan' && baris2(hal).map((r, ri) => (
-                  <div key={ri} className="kp-baris-kartu">{r.map((s, k) => s ? <KartuDepan key={s.nisn} sekolah={sekolah} kode={qr[s.nisn]} /> : <div key={k} className="kp-kosong"></div>)}</div>
+                  <div key={ri} className="kp-baris-kartu">{r.map((s, k) => s ? (nisn ? <KartuNisnIdentitas key={s.nisn} s={s} /> : <KartuDepan key={s.nisn} sekolah={sekolah} kode={qr[s.nisn]} />) : <div key={k} className="kp-kosong"></div>)}</div>
                 ))}
                 {mode === 'belakang' && baris2(hal).map((r, ri) => (
-                  <div key={ri} className="kp-baris-kartu">{[r[1], r[0]].map((s, k) => s ? <KartuBelakang key={s.nisn} s={s} sekolah={sekolah} /> : <div key={k} className="kp-kosong"></div>)}</div>
+                  <div key={ri} className="kp-baris-kartu">{[r[1], r[0]].map((s, k) => s ? (nisn ? <KartuNisnJudul key={s.nisn} /> : <KartuBelakang key={s.nisn} s={s} sekolah={sekolah} />) : <div key={k} className="kp-kosong"></div>)}</div>
                 ))}
               </div>
             ))}
@@ -1329,6 +1590,7 @@ const AbsensiWebcam = () => {
   const [proses, jalankan] = useAksi();
   const { hasil, catat, dariQR } = useCatatAbsensi();
   const pengelola = DB.punyaPeran(['admin', 'kepsek']);
+  const [rekapBuka, setRekapBuka] = useState(false);
   const [suratInfo, setSuratInfo] = useState(null);
   const tandaiAlfa = () => {
     if (!confirm('Tandai ALPHA semua siswa aktif yang belum tercatat hari ini (tanpa QR)? Lakukan di akhir jam sekolah.')) return;
@@ -1353,6 +1615,7 @@ const AbsensiWebcam = () => {
 
   return (
     <div className="space-y-6">
+      <Modal isOpen={rekapBuka} onClose={() => setRekapBuka(false)} title="Rekap Absensi Siswa per Bulan" size="max-w-7xl">{rekapBuka && <RekapAbsensiBulanan jenis="siswa" />}</Modal>
       <div ref={containerRef}
         className={isFullScreen ? 'fixed inset-0 z-[100] bg-gradient-to-br from-indigo-600 via-fuchsia-500 to-amber-300 text-white flex flex-col items-center justify-center p-4 overflow-y-auto' : 'relative overflow-hidden bg-gradient-to-b from-sky-50 to-white p-6 rounded-lg shadow-sm border flex flex-col items-center'}>
         <LatarLucu />
@@ -1403,7 +1666,10 @@ const AbsensiWebcam = () => {
           <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
             <div className="p-4 border-b flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-bold text-sm text-gray-700">Daftar Kehadiran Hari Ini ({tanggalPanjang(DB.hariIni)})</h4>
-              {pengelola && <button onClick={tandaiAlfa} disabled={proses} className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white px-3 py-1.5 rounded text-xs font-bold"><i className="fas fa-user-times mr-1"></i> Tandai Alfa (belum absen)</button>}
+              <div className="flex flex-wrap gap-2">
+                {DB.punyaPeran(['admin', 'kepsek', 'guru']) && <button onClick={() => setRekapBuka(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-xs font-bold"><i className="fas fa-print mr-1"></i> Rekap Bulanan (Cetak)</button>}
+                {pengelola && <button onClick={tandaiAlfa} disabled={proses} className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white px-3 py-1.5 rounded text-xs font-bold"><i className="fas fa-user-times mr-1"></i> Tandai Alfa (belum absen)</button>}
+              </div>
             </div>
             {absenHariIni.length === 0 ? <KosongInfo teks="Belum ada kehadiran tercatat hari ini." /> : (
               <div className="max-h-80 overflow-y-auto">

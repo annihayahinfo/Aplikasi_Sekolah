@@ -11,6 +11,7 @@ const MENU = [
   { id: 'absensiguru', label: 'Absensi Guru', ikon: 'fa-user-clock', judul: 'Absensi Harian Guru', Komponen: AbsensiGuru, peran: ['admin', 'kepsek', 'guru'] },
   { id: 'kartuqr', label: 'Kartu QR Absensi', ikon: 'fa-qrcode', judul: 'Kartu QR Siswa & Guru', Komponen: KartuQR, peran: PENGELOLA },
   { id: 'kartupelajar', label: 'Cetak Kartu Pelajar', ikon: 'fa-id-card', judul: 'Cetak Kartu Pelajar (8,56 × 5,4 cm)', Komponen: KartuPelajar, peran: PENGELOLA },
+  { id: 'label', label: 'Cetak Label', ikon: 'fa-tags', judul: 'Cetak Label Rapor & Bantex', Komponen: CetakLabel, peran: ['admin', 'kepsek', 'guru'] },
   { id: 'wajah', label: 'Pendaftaran Wajah', ikon: 'fa-face-smile', judul: 'Pendaftaran Wajah untuk Absensi', Komponen: PendaftaranWajah, peran: PENGELOLA },
   { id: 'surat', label: 'Manajemen Surat', ikon: 'fa-envelope-open-text', judul: 'Manajemen Surat Masuk & Keluar', Komponen: ManajemenSurat, peran: PENGELOLA },
   { id: 'keuangan', label: 'Keuangan Sekolah', ikon: 'fa-money-check-alt', judul: 'Keuangan Sekolah', Komponen: Keuangan, peran: ['admin', 'kepsek', 'bendahara', 'orangtua'] },
