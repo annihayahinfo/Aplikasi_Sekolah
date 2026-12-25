@@ -5,15 +5,15 @@ const cetakBanyakDokumen = (bagian, opsi) => {
   const w = window.open('', '_blank');
   if (!w) { showAlert('Pop-up diblokir peramban. Izinkan pop-up untuk situs ini, lalu coba lagi.', 'error'); return; }
   const o = Object.assign({ margin: '14mm 12mm 18mm', ukuran: 'A4 portrait', font: "'Times New Roman', Times, 'Liberation Serif', serif" }, opsi || {});
-  const kotakFooter = (f) => (f ? ' @bottom-left { content: ' + JSON.stringify(f) + '; font: 7.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' +
-    ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 7.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '');
+  const kotakFooter = (f) => (f ? ' @bottom-left { content: ' + JSON.stringify(f) + '; font: 5.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' +
+    ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 5.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; }' : '');
   const css = bagian.map((b, k) => '@page p' + k + ' { size: ' + o.ukuran + '; margin: ' + o.margin + ';' + kotakFooter(b.footer) + ' } .sec' + k + ' { page: p' + k + '; }').join('\n') +
     ' .sec { break-after: page; page-break-after: always; } .sec:last-child { break-after: auto; page-break-after: auto; }' +
     ' html, body { margin: 0; background: #fff; font-family: ' + o.font + '; }' +
     ' .dok-cetak { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; font-family: ' + o.font + ' !important; }' +
     ' .dok-cetak tr, .dok-cetak .rapor-blok { break-inside: avoid; page-break-inside: avoid; }' +
     ' .dok-cetak thead { display: table-header-group; } .dok-cetak .rapor-judul { break-after: avoid; page-break-after: avoid; }' +
-    ' .foot-fix { display: none; } html.nomb .foot-fix { display: block; position: fixed; bottom: 0; left: 0; right: 0; font: 7.5pt ' + o.font + '; text-align: center; border-top: 1px solid #000; padding-top: 2px; background: #fff; }' +
+    ' .foot-fix { display: none; } html.nomb .foot-fix { display: block; position: fixed; bottom: 0; left: 0; right: 0; font: 5.5pt ' + o.font + '; text-align: center; border-top: 1px solid #000; padding-top: 2px; background: #fff; }' +
     ' * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }';
   const isi = bagian.map((b, k) => {
     const klon = b.node.cloneNode(true);
@@ -90,8 +90,8 @@ const cetakRaporPerSiswa = (bagian, opsi) => {
       const nm = 'r' + k + '_' + j, f = bagian[Number(k)].footer;
       p.style.setProperty('page', nm);
       aturan += '@page ' + nm + ' { size: ' + o.ukuran + '; margin: ' + o.margin + ';' +
-        (f ? ' @bottom-left { content: ' + JSON.stringify(f) + '; font: 7.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' : '') +
-        ' @bottom-right { content: ' + JSON.stringify(label) + '; font: 7.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; } }\n';
+        (f ? ' @bottom-left { content: ' + JSON.stringify(f) + '; font: 5.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; white-space: nowrap; }' : '') +
+        ' @bottom-right { content: ' + JSON.stringify(label) + '; font: 5.5pt ' + o.font + '; vertical-align: top; padding-top: 3mm; } }\n';
     });
     const st = w.document.createElement('style'); st.textContent = aturan; kepala.appendChild(st);
   };
@@ -106,6 +106,9 @@ const cetakDokumenBersih = (idElemen, opsi) => {
   if (!el) { window.print(); return; }
   cetakBanyakDokumen([{ node: el, footer: el.getAttribute('data-footer') || '' }], opsi);
 };
+
+// Guru hanya mencetak leger/rapor kelas yang diwalikannya (guru mata pelajaran tidak punya semua nilai sebuah kelas)
+const rombelUntukPeran = (DB) => (DB.user.role === 'guru' ? DB.rows('Rombel').filter((r) => r.wali === DB.user.guru) : DB.rows('Rombel'));
 
 // Tanggal cetak dokumen dari Pengaturan (rapor / ijazah / transkrip). Kosong → pakai cadangan, lalu tanggal hari ini.
 const tglCetak = (sekolah, kunci, cadangan) => (sekolah && sekolah[kunci] ? tanggalPanjang(sekolah[kunci]) : (cadangan || tanggalHariIni()));
@@ -1060,7 +1063,7 @@ const InputNilaiSiswa = () => {
 const LegerPerKelas = () => {
   const DB = useDB();
   const sekolah = useSekolah();
-  const rombelList = DB.rows('Rombel');
+  const rombelList = rombelUntukPeran(DB);
   const [kelas, setKelas] = useState(rombelList[0] ? rombelList[0].kelas : '');
   const siswaKelas = DB.rows('Siswa').filter((s) => s.kelas === kelas);
   const [nisn, setNisn] = useState('');
@@ -1520,7 +1523,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
                 <p className="font-bold underline whitespace-nowrap">( ................................... )</p>
               </div>
 
-              <div className="flex flex-col items-center" style={{ flex: '0 1 auto', maxWidth: '300px' }}>
+              <div className="flex flex-col items-center" style={{ flex: '0 1 auto', maxWidth: '300px', marginTop: '3.2rem' }}>
                 <p className="whitespace-nowrap">Mengetahui,<br/>Kepala Sekolah,</p>
                 <div style={{ height: '4.5rem' }}></div>
                 <p className="font-bold underline">{sekolah.kepsek}</p>
@@ -1547,7 +1550,7 @@ const LembarRapor = ({ sekolah, siswa, kelas, semester, daftarMapel, pendukung, 
 const CetakRapor = () => {
   const sekolah = useSekolah();
   const DB = useDB();
-  const rombelList = DB.rows('Rombel');
+  const rombelList = rombelUntukPeran(DB);
   const [kelasRapor, setKelasRapor] = useState(rombelList[0] ? rombelList[0].kelas : '');
   const [semesterRapor, setSemesterRapor] = useState('Semester 1 (Triwulan 2)');
   const [nisnRapor, setNisnRapor] = useState('');
@@ -1923,7 +1926,7 @@ const LegerRombel = () => {
   const DB = useDB();
   const sekolah = useSekolah();
   const [proses, jalankan] = useAksi();
-  const rombelList = DB.rows('Rombel');
+  const rombelList = rombelUntukPeran(DB);
   const [kelas, setKelas] = useState(rombelList[0] ? rombelList[0].kelas : '');
   const [periode, setPeriode] = useState(PERIODE_NILAI[1]);
   const { mapel, baris } = useMemo(() => susunLegerRombel(DB, kelas, periode), [kelas, periode, DB.rows('Siswa'), DB.rows('Nilai_Rapor'), DB.rows('Mapel')]);
