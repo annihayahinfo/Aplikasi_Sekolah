@@ -731,7 +731,7 @@ const AbsensiGuru = () => {
             {pengelola && <select value={filterGuru} onChange={(e) => setFilterGuru(e.target.value)} className="border p-2 rounded text-sm bg-white"><option value="">Semua guru</option>{namaGuruAda.map((g) => <option key={g}>{g}</option>)}</select>}
             {pengelola && <button onClick={tandaiAlfa} disabled={proses} className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white px-3 py-2 rounded text-xs font-bold"><i className="fas fa-user-times mr-1"></i> Tandai Alfa (belum absen)</button>}
             {pengelola && <button onClick={() => { setForm({ ...KOSONG, tanggal: hariIni }); setModal(true); }} className="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded text-xs font-bold"><i className="fas fa-plus mr-1"></i> Isi / Koreksi Manual</button>}
-            {pengelola && <button onClick={() => setRekapBuka(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded text-xs font-bold"><i className="fas fa-calendar-alt mr-1"></i> Rekap Bulanan (Cetak)</button>}
+            {pengelola && <button onClick={() => setRekapBuka(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded text-xs font-bold"><i className="fas fa-file-pdf mr-1"></i> Rekap Bulanan (PDF)</button>}
             <button onClick={() => window.print()} className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-xs font-bold"><i className="fas fa-print mr-1"></i> Cetak</button>
           </div>
         </div>

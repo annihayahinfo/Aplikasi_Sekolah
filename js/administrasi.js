@@ -1393,8 +1393,9 @@ const RekapAbsensiBulanan = ({ jenis }) => {
           <input type="month" value={bulan} onChange={(e) => e.target.value && setBulan(e.target.value)} className="border p-2 rounded text-sm" />
           {!guru && <select value={kelas} onChange={(e) => setKelas(e.target.value)} className="border p-2 rounded text-sm bg-white">{rombelList.map((r) => <option key={r.id} value={r.kelas}>{r.kelas}</option>)}</select>}
         </div>
-        <button disabled={rows === null || !baris.length} onClick={() => cetakDokumenBersih('rekap-absensi-area', { ukuran: 'A4 landscape', margin: '10mm 10mm 14mm', font: 'Arial, Helvetica, sans-serif' })} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded font-bold text-sm"><i className="fas fa-print mr-1"></i> Cetak Rekap</button>
+        <button disabled={rows === null || !baris.length} onClick={() => cetakDokumenBersih('rekap-absensi-area', { ukuran: 'A4 landscape', margin: '10mm 10mm 14mm', font: 'Arial, Helvetica, sans-serif' })} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded font-bold text-sm"><i className="fas fa-file-pdf mr-1"></i> Cetak / Simpan PDF</button>
       </div>
+      <p className="text-xs text-gray-500 no-print">Di jendela cetak pilih tujuan <b>Save as PDF</b> untuk menyimpan sebagai PDF (A4 lanskap).</p>
       {rows === null ? <KosongInfo teks="Memuat data absensi…" /> : !baris.length ? <KosongInfo teks={guru ? 'Belum ada data guru.' : 'Rombel ini belum memiliki siswa.'} /> : (
         <div className="overflow-x-auto bg-gray-200 p-3 rounded">
           <div id="rekap-absensi-area" data-footer={`Rekap Absensi ${guru ? 'Guru' : 'Siswa ' + String(kelas).split(' - ')[0]} | ${namaBulan} | ${sekolah.namaSekolah} | ${sekolah.tahunAjaran}`}
@@ -1667,7 +1668,7 @@ const AbsensiWebcam = () => {
             <div className="p-4 border-b flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-bold text-sm text-gray-700">Daftar Kehadiran Hari Ini ({tanggalPanjang(DB.hariIni)})</h4>
               <div className="flex flex-wrap gap-2">
-                {DB.punyaPeran(['admin', 'kepsek', 'guru']) && <button onClick={() => setRekapBuka(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-xs font-bold"><i className="fas fa-print mr-1"></i> Rekap Bulanan (Cetak)</button>}
+                {DB.punyaPeran(['admin', 'kepsek', 'guru']) && <button onClick={() => setRekapBuka(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-xs font-bold"><i className="fas fa-file-pdf mr-1"></i> Rekap Bulanan (PDF)</button>}
                 {pengelola && <button onClick={tandaiAlfa} disabled={proses} className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white px-3 py-1.5 rounded text-xs font-bold"><i className="fas fa-user-times mr-1"></i> Tandai Alfa (belum absen)</button>}
               </div>
             </div>
