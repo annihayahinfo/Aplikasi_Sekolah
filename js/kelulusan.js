@@ -390,3 +390,165 @@ const ArsipBerkasLulusan = () => {
     </div>
   );
 };
+
+// ---------------------------------------------------------------------------
+// ARSIP DATA INDUK SISWA — Foto Siswa, KK, Akte, KTP orang tua, Ijazah sebelumnya, Rapor sebelumnya (privat di Google Drive)
+// Memakai tabel & API arsip yang sama dengan Arsip Berkas Lulusan, sehingga KK/Akte yang diunggah di sini ikut tampil di arsip lulusan.
+// ---------------------------------------------------------------------------
+const KI_JENIS = ['Foto Siswa', 'KK', 'Akte', 'KTP', 'Ijazah Sebelumnya', 'Rapor Sebelumnya'];
+const KI_LABEL = { 'Foto Siswa': 'Foto Siswa', KK: 'Kartu Keluarga (KK)', Akte: 'Akte Kelahiran', KTP: 'KTP Orang Tua/Wali', 'Ijazah Sebelumnya': 'Ijazah Sebelumnya (TK/PAUD)', 'Rapor Sebelumnya': 'Rapor Sebelumnya' };
+const KI_IKON = { 'Foto Siswa': 'fa-user-circle', KK: 'fa-people-roof', Akte: 'fa-baby', KTP: 'fa-id-card', 'Ijazah Sebelumnya': 'fa-certificate', 'Rapor Sebelumnya': 'fa-book' };
+const KI_SINGKAT = { 'Foto Siswa': 'Foto', KK: 'KK', Akte: 'Akte', KTP: 'KTP', 'Ijazah Sebelumnya': 'Ijazah', 'Rapor Sebelumnya': 'Rapor' };
+
+const ArsipDataInduk = () => {
+  const DB = useDB();
+  const [proses, jalankan] = useAksi();
+  const [berkas, setBerkas] = useState([]);
+  const [siap, setSiap] = useState(false);
+  const [kelas, setKelas] = useState('');
+  const [cari, setCari] = useState('');
+  const [siswaBuka, setSiswaBuka] = useState(null);
+  const [jenisUnggah, setJenisUnggah] = useState('KK');
+  const [keterangan, setKeterangan] = useState('');
+  const [pratinjau, setPratinjau] = useState(null);
+
+  useEffect(() => {
+    apiPanggil('daftarArsip').then((res) => { setBerkas(res.data); setSiap(true); }).catch((e) => { showAlert('Gagal memuat arsip: ' + e.message, 'error'); setSiap(true); });
+  }, []);
+
+  const aktif = DB.rows('Siswa').filter((s) => ['Nonaktif', 'Pindah', 'Lulus'].indexOf(s.status) < 0 && s.nisn);
+  const daftarKelas = [...new Set(aktif.map((s) => s.kelas).filter(Boolean))].sort();
+  const q = cari.trim().toLowerCase();
+  const tampil = aktif.filter((s) => (!kelas || s.kelas === kelas) && (!q || `${s.nama} ${s.nisn} ${s.nis || ''}`.toLowerCase().includes(q)))
+    .sort((a, b) => String(a.kelas).localeCompare(String(b.kelas)) || String(a.nama).localeCompare(String(b.nama)));
+  const jumlah = (nisn, jenis) => berkas.filter((b) => b.nisn === nisn && b.jenis === jenis).length;
+  const lengkap = (nisn) => KI_JENIS.every((j) => jumlah(nisn, j) > 0);
+  const nLengkap = tampil.filter((s) => lengkap(s.nisn)).length;
+  const siswa = aktif.find((s) => s.nisn === siswaBuka) || null;
+
+  const ambilIsi = async (r) => { const res = await apiPanggil('bacaArsip', { id: r.id }); return { ...res.data, blob: klBlob(res.data.base64, res.data.mime) }; };
+  const lihat = (r) => jalankan(async () => {
+    const d = await ambilIsi(r);
+    setPratinjau({ judul: `${KI_LABEL[r.jenis] || r.jenis} — ${r.nama}`, mime: d.mime, nama: d.nama, url: URL.createObjectURL(d.blob) });
+  });
+  const tutupPratinjau = () => { if (pratinjau && pratinjau.url) URL.revokeObjectURL(pratinjau.url); setPratinjau(null); };
+  const unduh = (r) => jalankan(async () => {
+    const d = await ambilIsi(r);
+    const url = URL.createObjectURL(d.blob);
+    const a = document.createElement('a'); a.href = url; a.download = d.nama || 'arsip'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  });
+  const hapus = (r) => {
+    if (!confirm(`Hapus ${r.jenis} ${r.nama}${r.keterangan ? ' (' + r.keterangan + ')' : ''}? Berkas dipindahkan ke Sampah Google Drive.`)) return;
+    jalankan(async () => { await apiPanggil('hapusArsip', { id: r.id }); setBerkas((x) => x.filter((y) => y.id !== r.id)); showAlert('Berkas dihapus.'); });
+  };
+  const unggah = (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length || !siswa) return;
+    jalankan(async () => {
+      let ok = 0;
+      for (const file of files) {
+        try {
+          let blob = file, mime = file.type;
+          if (mime.startsWith('image/')) { blob = await kecilkanGambar(file, 1600); mime = 'image/jpeg'; }
+          else if (mime !== 'application/pdf') throw new Error(`${file.name}: gunakan foto (JPG/PNG) atau PDF.`);
+          if (blob.size > 4.8 * 1024 * 1024) throw new Error(`${file.name}: ukuran maksimal 5 MB.`);
+          const base64 = await bacaBase64(blob);
+          const res = await apiPanggil('unggahArsip', { nisn: siswa.nisn, jenis: jenisUnggah, keterangan, mime, base64 });
+          setBerkas((x) => [...x, res.data]); ok++;
+        } catch (err) { showAlert(err.message, 'error'); }
+      }
+      if (ok) { showAlert(`${ok} berkas ${jenisUnggah} berhasil diarsipkan.`); setKeterangan(''); }
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white p-4 rounded-lg shadow-sm border flex flex-wrap gap-3 items-center justify-between">
+        <div>
+          <h3 className="font-bold text-gray-700"><i className="fas fa-address-book text-green-600 mr-1"></i> Arsip Data Induk Siswa</h3>
+          <p className="text-xs text-gray-500">Foto siswa, KK, akte, KTP orang tua, ijazah dan rapor sebelumnya (PDF/JPG/PNG, maks. 5 MB). Disimpan privat di Google Drive sekolah; hanya admin, kepala sekolah, dan wali kelas yang bersangkutan yang dapat membukanya.</p>
+        </div>
+        <div className="flex flex-wrap gap-2 items-center">
+          <select value={kelas} onChange={(e) => setKelas(e.target.value)} className="border p-2 rounded text-sm bg-white"><option value="">Semua kelas</option>{daftarKelas.map((k) => <option key={k}>{k}</option>)}</select>
+          <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama / NISN / NIS…" className="border p-2 rounded text-sm w-52" />
+        </div>
+      </div>
+
+      {!siap ? <KosongInfo teks="Memuat arsip…" /> : tampil.length === 0 ? <KosongInfo teks="Tidak ada siswa yang cocok." /> : (
+        <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
+          <div className="p-3 border-b bg-gray-50 text-xs text-gray-600 flex flex-wrap gap-4">
+            <span><b>{tampil.length}</b> siswa</span>
+            <span className="text-green-700"><b>{nLengkap}</b> berkas lengkap (keenam jenis)</span>
+            <span className="text-orange-600"><b>{tampil.length - nLengkap}</b> belum lengkap</span>
+          </div>
+          <div className="overflow-x-auto max-h-[68vh]">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-gray-50 border-b text-xs text-gray-500 sticky top-0 z-10">
+                <tr><th className="p-2.5">Nama</th><th className="p-2.5">Kelas</th>{KI_JENIS.map((j) => <th key={j} className="p-2.5 text-center">{KI_SINGKAT[j]}</th>)}<th className="p-2.5 text-center">Kelola</th></tr>
+              </thead>
+              <tbody>
+                {tampil.map((s) => (
+                  <tr key={s.nisn} className="border-b last:border-0 hover:bg-gray-50">
+                    <td className="p-2.5"><p className="font-medium">{s.nama}</p><p className="text-[11px] text-gray-400">{s.nisn}</p></td>
+                    <td className="p-2.5 text-xs text-gray-600 whitespace-nowrap">{s.kelas}</td>
+                    {KI_JENIS.map((j) => {
+                      const n = jumlah(s.nisn, j);
+                      return <td key={j} className="p-2.5 text-center"><button onClick={() => { setSiswaBuka(s.nisn); setJenisUnggah(j); }} title={`${KI_LABEL[j]}: ${n} berkas`} className={`w-8 h-8 rounded-full text-xs font-bold ${n ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}>{n ? n : '–'}</button></td>;
+                    })}
+                    <td className="p-2.5 text-center"><button onClick={() => { setSiswaBuka(s.nisn); setJenisUnggah('KK'); }} className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-xs font-bold"><i className="fas fa-upload mr-1"></i>Kelola</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <Modal isOpen={!!siswa} onClose={() => setSiswaBuka(null)} title={siswa ? `Arsip — ${siswa.nama}` : ''} size="max-w-2xl">
+        {siswa && (
+          <div className="space-y-4">
+            <p className="text-xs text-gray-500">NISN {siswa.nisn} · Kelas {siswa.kelas}</p>
+            <div className="border border-green-200 bg-green-50 rounded-lg p-3 space-y-2">
+              <p className="text-sm font-bold text-gray-700"><i className="fas fa-upload mr-1 text-green-600"></i> Unggah berkas</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select value={jenisUnggah} onChange={(e) => setJenisUnggah(e.target.value)} className="border p-2 rounded text-sm bg-white">{KI_JENIS.map((j) => <option key={j} value={j}>{KI_LABEL[j]}</option>)}</select>
+                <input value={keterangan} onChange={(e) => setKeterangan(e.target.value)} maxLength={100} placeholder="Keterangan (mis. Rapor TK B Semester 2)" className="border p-2 rounded text-sm" />
+              </div>
+              <label className={`inline-block bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-bold cursor-pointer ${proses ? 'opacity-60 pointer-events-none' : ''}`}>
+                <i className="fas fa-file-upload mr-1"></i> {proses ? 'Memproses…' : 'Pilih foto / PDF'}
+                <input type="file" accept="image/*,application/pdf" multiple onChange={unggah} disabled={proses} className="hidden" />
+              </label>
+              <p className="text-[11px] text-gray-500">Foto dikecilkan otomatis. Boleh memilih beberapa berkas sekaligus. Foto profil yang tampil di Data Siswa tetap diubah lewat menu Data Siswa.</p>
+            </div>
+            {KI_JENIS.map((j) => {
+              const isi = berkas.filter((b) => b.nisn === siswa.nisn && b.jenis === j);
+              return (
+                <div key={j} className="border rounded-lg overflow-hidden">
+                  <div className="px-3 py-2 bg-gray-50 border-b flex items-center justify-between"><span className="font-bold text-sm text-gray-700"><i className={`fas ${KI_IKON[j]} mr-2 text-green-600`}></i>{KI_LABEL[j]}</span><span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${isi.length ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>{isi.length ? `${isi.length} berkas` : 'belum ada'}</span></div>
+                  {isi.map((b) => (
+                    <div key={b.id} className="px-3 py-2 border-b last:border-0 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0"><p className="font-medium truncate">{b.keterangan || b.namaFile}</p><p className="text-gray-400">{b.mime === 'application/pdf' ? 'PDF' : 'Foto'} · {klUkuran(b.ukuran)} · {tanggalPanjang(String(b.diunggah).slice(0, 10))}</p></div>
+                      <div className="flex gap-1.5">
+                        <button onClick={() => lihat(b)} disabled={proses} className="text-blue-600 border border-blue-200 px-2 py-1 rounded hover:bg-blue-50 disabled:opacity-60"><i className="fas fa-eye"></i> Lihat</button>
+                        <button onClick={() => unduh(b)} disabled={proses} className="text-green-700 border border-green-200 px-2 py-1 rounded hover:bg-green-50 disabled:opacity-60"><i className="fas fa-download"></i> Unduh</button>
+                        <button onClick={() => hapus(b)} disabled={proses} className="text-red-600 border border-red-200 px-2 py-1 rounded hover:bg-red-50 disabled:opacity-60"><i className="fas fa-trash"></i></button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Modal>
+
+      <Modal isOpen={!!pratinjau} onClose={tutupPratinjau} title={pratinjau ? pratinjau.judul : ''} size="max-w-3xl">
+        {pratinjau && (pratinjau.mime === 'application/pdf'
+          ? <div className="space-y-3"><iframe src={pratinjau.url} title="Pratinjau PDF" className="w-full h-[65vh] border rounded"></iframe><a href={pratinjau.url} download={pratinjau.nama || 'arsip.pdf'} className="inline-block bg-blue-600 text-white px-4 py-2 rounded font-bold text-sm"><i className="fas fa-download mr-2"></i>Unduh PDF</a></div>
+          : <img src={pratinjau.url} alt={pratinjau.judul} className="w-full rounded border" />)}
+      </Modal>
+    </div>
+  );
+};

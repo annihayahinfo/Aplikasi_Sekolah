@@ -218,6 +218,83 @@ const buatThumbFoto = (file, lebar = 400, tinggi = 600) => new Promise((resolve,
   img.src = url;
 });
 
+
+// ===========================================================================
+//  REKAP DATA SISWA per ROMBEL — pratinjau + cetak/simpan PDF (A4 lanskap)
+// ===========================================================================
+const KOLOM_REKAP_SISWA = [['Nama', 'nama', '150px', 'left'], ['NISN', 'nisn', '84px'], ['Kelas', 'kelas', '52px'], ['JK', 'jk', '26px'], ['NIK', 'nik', '118px'], ['Nama Ayah', 'namaAyah', '104px', 'left'], ['Nama Ibu', 'namaIbu', '104px', 'left'], ['No. KK', 'kk', '118px'], ['Alamat', 'alamat', 'auto', 'left']];
+const TabelRekapSiswa = ({ kelas, idArea }) => {
+  const DB = useDB();
+  const sekolah = useSekolah();
+  const rombel = DB.rows('Rombel').find((r) => r.kelas === kelas) || {};
+  const siswa = DB.rows('Siswa').filter((s) => s.kelas === kelas && ['Nonaktif', 'Pindah', 'Lulus'].indexOf(s.status) < 0).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+  const jk = (s) => (/^l/i.test(s.jk || '') ? 'L' : /^p/i.test(s.jk || '') ? 'P' : '-');
+  const nL = siswa.filter((s) => jk(s) === 'L').length, nP = siswa.filter((s) => jk(s) === 'P').length;
+  const waliGuru = DB.rows('Guru').find((g) => g.nama === rombel.wali);
+  const c = 'border border-black px-1 py-0.5';
+  return (
+    <div id={idArea} data-footer={`Rekap Data Siswa | Kelas ${String(kelas).split(' - ')[0]} | ${sekolah.namaSekolah} | ${sekolah.tahunAjaran}`}
+      className="bg-white text-black p-5 text-[10px] leading-snug mx-auto" style={{ width: '1050px', fontFamily: 'Arial, Helvetica, sans-serif' }}>
+      <div className="rapor-judul text-center mb-2">
+        <p className="font-bold text-[13px] uppercase">{sekolah.namaSekolah}</p>
+        <p className="font-bold text-[12px] uppercase">REKAP DATA SISWA</p>
+      </div>
+      <div className="flex justify-between mb-2 text-[11px]">
+        <span>Kelas : <b>{kelas}</b> &nbsp;&nbsp; Wali Kelas : <b>{rombel.wali || '-'}</b></span>
+        <span>Tahun Ajaran : <b>{sekolah.tahunAjaran}</b> &nbsp;&nbsp; Jumlah : <b>{siswa.length}</b> siswa (L {nL}, P {nP})</span>
+      </div>
+      <table className="w-full border border-black" style={{ tableLayout: 'fixed' }}>
+        <colgroup><col style={{ width: '26px' }} />{KOLOM_REKAP_SISWA.map(([, k, w]) => <col key={k} style={w === 'auto' ? {} : { width: w }} />)}</colgroup>
+        <thead><tr className="bg-gray-200"><th className={c}>No</th>{KOLOM_REKAP_SISWA.map(([l]) => <th key={l} className={c}>{l}</th>)}</tr></thead>
+        <tbody>
+          {siswa.map((s, i) => (
+            <tr key={s.id}>
+              <td className={c + ' text-center'}>{i + 1}</td>
+              {KOLOM_REKAP_SISWA.map(([l, k, w, rata]) => <td key={k} className={c + (rata === 'left' ? ' text-left' : ' text-center')} style={{ wordBreak: 'break-word' }}>{k === 'jk' ? jk(s) : (s[k] || '-')}</td>)}
+            </tr>
+          ))}
+          {!siswa.length && <tr><td className={c + ' text-center italic'} colSpan={KOLOM_REKAP_SISWA.length + 1}>Belum ada siswa pada rombel ini.</td></tr>}
+        </tbody>
+      </table>
+      <div className="rapor-blok flex justify-between mt-5 text-[11px] text-center">
+        <div><p>Mengetahui,<br />Kepala Sekolah,</p><div style={{ height: '3.2rem' }}></div><p className="font-bold underline">{sekolah.kepsek}</p><p className="font-bold">NUPTK. {sekolah.nipKepsek || '-'}</p></div>
+        <div><p>{sekolah.kota}, {tanggalHariIni()}<br />Wali Kelas,</p><div style={{ height: '3.2rem' }}></div><p className="font-bold underline">{rombel.wali || '.....................'}</p><p className="font-bold">NUPTK. {waliGuru && waliGuru.nip ? waliGuru.nip : '-'}</p></div>
+      </div>
+    </div>
+  );
+};
+
+const RekapDataSiswaCetak = () => {
+  const DB = useDB();
+  const rombelList = [...DB.rows('Rombel')].sort((a, b) => String(a.kelas).localeCompare(String(b.kelas)));
+  const [kelas, setKelas] = useState(rombelList[0] ? rombelList[0].kelas : '');
+  const opsi = { ukuran: 'A4 landscape', margin: '10mm 10mm 14mm', font: 'Arial, Helvetica, sans-serif' };
+  const semuaRombel = () => {
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-12000px;top:0;width:1100px;';
+    document.body.appendChild(host);
+    const root = ReactDOM.createRoot(host);
+    try {
+      ReactDOM.flushSync(() => root.render(React.createElement(DBContext.Provider, { value: DB }, React.createElement(React.Fragment, null, rombelList.map((r) => React.createElement(TabelRekapSiswa, { key: r.id, kelas: r.kelas, idArea: 'rekap-data-banyak' }))))));
+      const bagian = Array.from(host.querySelectorAll('#rekap-data-banyak')).map((n) => ({ node: n, footer: n.getAttribute('data-footer') || '' }));
+      cetakBanyakDokumen(bagian, opsi);
+    } finally { root.unmount(); host.remove(); }
+  };
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <select value={kelas} onChange={(e) => setKelas(e.target.value)} className="border p-2 rounded text-sm bg-white">{rombelList.map((r) => <option key={r.id} value={r.kelas}>{r.kelas}</option>)}</select>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => cetakDokumenBersih('rekap-data-area', opsi)} disabled={!kelas} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded font-bold text-sm"><i className="fas fa-file-pdf mr-1"></i> Cetak / PDF Rombel Ini</button>
+          <button onClick={semuaRombel} disabled={!rombelList.length} className="bg-white border border-blue-600 text-blue-700 hover:bg-blue-50 disabled:opacity-50 px-4 py-2 rounded font-bold text-sm"><i className="fas fa-file-pdf mr-1"></i> PDF Semua Rombel</button>
+        </div>
+      </div>
+      <p className="text-xs text-gray-500">Di jendela cetak pilih tujuan <b>Save as PDF</b>. Kertas A4 lanskap; tiap rombel pada "PDF Semua Rombel" dimulai di halaman baru dengan footer nama rombelnya.</p>
+      <div className="overflow-x-auto bg-gray-200 p-3 rounded">{kelas ? <TabelRekapSiswa kelas={kelas} idArea="rekap-data-area" /> : <KosongInfo teks="Belum ada rombel." />}</div>
+    </div>
+  );
+};
+
 const DataSiswa = () => {
   const sekolah = useSekolah();
   const DB = useDB();
@@ -225,6 +302,7 @@ const DataSiswa = () => {
   const rombelList = DB.rows('Rombel');
   const [proses, jalankan] = useAksi();
   const [modalOpen, setModalOpen] = useState(false);
+  const [rekapBuka, setRekapBuka] = useState(false);
   const [cetakModalOpen, setCetakModalOpen] = useState(false);
   const [selectedSiswaCetak, setSelectedSiswaCetak] = useState(null);
   const [cari, setCari] = useState('');
@@ -291,10 +369,16 @@ const DataSiswa = () => {
           </select>
           <span className="text-xs text-gray-500">{tersaring.length} dari {siswaList.length} siswa</span>
         </div>
-        <button onClick={handleTambahSiswa} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center gap-2 text-sm font-medium">
-          <i className="fas fa-plus"></i> Tambah Siswa
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => setRekapBuka(true)} className="bg-white border border-blue-600 text-blue-700 hover:bg-blue-50 px-4 py-2 rounded-md flex items-center gap-2 text-sm font-medium">
+            <i className="fas fa-file-pdf"></i> Rekap Data per Rombel (PDF)
+          </button>
+          <button onClick={handleTambahSiswa} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center gap-2 text-sm font-medium">
+            <i className="fas fa-plus"></i> Tambah Siswa
+          </button>
+        </div>
       </div>
+      <Modal isOpen={rekapBuka} onClose={() => setRekapBuka(false)} title="Rekap Data Siswa per Rombel" size="max-w-7xl">{rekapBuka && <RekapDataSiswaCetak />}</Modal>
       
       {idGanda > 0 && <div className="bg-amber-50 border border-amber-300 text-amber-800 text-xs rounded p-3"><i className="fas fa-exclamation-triangle mr-1"></i>Ada {idGanda} data siswa dengan ID ganda di Sheet &quot;Siswa&quot; (kolom id). Ini dapat membuat ubah/hapus salah sasaran. Beri tahu saya agar dibuatkan perbaikannya.</div>}
       {/* 5. Tabel Mapping Data SiswaList */}
