@@ -110,6 +110,7 @@ const DashboardUtama = () => {
 
   return (
     <div className="space-y-6">
+      <SlideKegiatan />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <KartuStat label="Total Siswa Aktif" nilai={st.totalSiswa} warna="border-l-blue-500" ikon="fa-user-graduate" />
         <KartuStat label="Guru & Tenaga Pendidik" nilai={st.totalGuru} warna="border-l-green-500" ikon="fa-chalkboard-teacher" />
@@ -318,6 +319,9 @@ const AgendaKegiatan = () => {
               <div><label className="text-xs font-semibold text-gray-600">Lokasi</label>
                 <input name="lokasi" value={form.lokasi} onChange={ubah} className="w-full border p-2 rounded mt-1" placeholder="Cth: Aula sekolah" /></div>
               <div><label className="text-xs font-semibold text-gray-600">Keterangan</label>
+                <label className="text-xs font-semibold text-gray-600">Foto Kegiatan</label>
+                <input type="file" accept="image/*" disabled={proses} className="block" onChange={(e) => { const f = e.target.files[0]; if (f) jalankan(async () => { const foto = await unggahFoto(f); setForm((x) => x && ({ ...x, foto })); }); }} />
+                {form.foto && <img src={form.foto} alt="Foto kegiatan" className="h-28 rounded my-1" />}
                 <textarea name="deskripsi" rows="3" value={form.deskripsi} onChange={ubah} className="w-full border p-2 rounded mt-1"></textarea></div>
               <div className="flex gap-2 pt-1">
                 <button type="submit" disabled={proses} className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white p-2.5 rounded font-bold">{proses ? 'Menyimpan…' : 'Simpan Agenda'}</button>
@@ -556,6 +560,84 @@ const PrestasiSiswa = () => {
           )}
         </Modal>
       )}
+    </div>
+  );
+};
+
+// ===== Tambahan: unggah foto, slide, arsip foto, surat dinas =====
+const unggahFoto = async (file) => {
+  const img = await createImageBitmap(file), k = Math.min(1, 1280 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const r = await apiPanggil('upload', { jenis: 'foto', nama: file.name, mime: 'image/jpeg', base64: c.toDataURL('image/jpeg', 0.82).split(',')[1] });
+  return r.data.url;
+};
+const SlideKegiatan = () => {
+  const DB = useDB();
+  const slide = [...DB.rows('Agenda').map((a) => ({ foto: a.foto, judul: a.judul, tgl: a.tglMulai })),
+    ...DB.rows('Prestasi').map((p) => ({ foto: p.foto, judul: `${p.judul} — ${p.namaSiswa}`, tgl: p.tanggal }))]
+    .filter((x) => x.foto).sort((a, b) => String(b.tgl).localeCompare(String(a.tgl))).slice(0, 12);
+  const [i, setI] = useState(0);
+  useEffect(() => { const t = setInterval(() => setI((n) => n + 1), 4500); return () => clearInterval(t); }, []);
+  if (!slide.length) return null;
+  const aktif = i % slide.length;
+  return (
+    <div className="relative h-56 md:h-80 rounded-xl overflow-hidden bg-gray-900 shadow">
+      <style>{'@keyframes zoomPelan{from{transform:scale(1)}to{transform:scale(1.12)}}'}</style>
+      {slide.map((s, n) => (
+        <div key={n} className="absolute inset-0 transition-opacity duration-1000" style={{ opacity: n === aktif ? 1 : 0 }}>
+          <img src={fotoBesar(s.foto)} alt={s.judul} className="w-full h-full object-cover" style={{ animation: n === aktif ? 'zoomPelan 5.5s linear forwards' : 'none' }} />
+          <p className="absolute bottom-0 inset-x-0 p-4 bg-black/60 text-white font-bold">{s.judul} <span className="text-xs font-normal">{tanggalPanjang(s.tgl)}</span></p>
+        </div>
+      ))}
+    </div>
+  );
+};
+const ArsipFoto = () => {
+  const DB = useDB(); const [proses, jalankan] = useAksi(); const [cari, setCari] = useState('');
+  const daftar = DB.rows('Siswa').filter((s) => `${s.nama} ${s.kelas}`.toLowerCase().includes(cari.toLowerCase()));
+  const ganti = (s, f) => f && jalankan(async () => { await DB.simpan('Siswa', { ...s, foto: await unggahFoto(f) }); showAlert('Foto tersimpan.'); });
+  return (
+    <div className="space-y-4">
+      <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama / kelas…" className="border p-2 rounded w-full" />
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+        {daftar.map((s) => (
+          <div key={s.id} className="bg-white border rounded-lg p-2 text-center text-xs">
+            {s.foto ? <a href={fotoBesar(s.foto)} target="_blank" rel="noreferrer"><img src={s.foto} alt={s.nama} loading="lazy" className="w-full aspect-[3/4] object-cover rounded" /></a>
+              : <div className="aspect-[3/4] bg-gray-100 rounded flex items-center justify-center text-gray-400">Belum ada</div>}
+            <p className="font-bold mt-1 truncate">{s.nama}</p><p className="text-gray-500">{s.kelas || s.status}</p>
+            {DB.user.role === 'admin' && <label className="text-blue-600 cursor-pointer">Unggah<input type="file" accept="image/*" disabled={proses} className="hidden" onChange={(e) => ganti(s, e.target.files[0])} /></label>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+const SURAT_DINAS = {
+  sppd: { judul: 'SURAT PERINTAH PERJALANAN DINAS (SPPD)', isian: ['Nama', 'NIP/NIK', 'Jabatan', 'Maksud perjalanan', 'Tempat tujuan', 'Tanggal berangkat', 'Tanggal kembali', 'Transportasi', 'Pembebanan biaya'],
+    buka: 'Dengan ini memerintahkan kepada:', tutup: 'Demikian surat perintah ini dibuat untuk dilaksanakan dengan penuh tanggung jawab.' },
+  mengajar: { judul: 'SURAT KETERANGAN MENGAJAR', isian: ['Nama', 'NIP/NIK', 'Tempat, tanggal lahir', 'Jabatan', 'Mata pelajaran / kelas', 'Mengajar sejak', 'Keperluan'],
+    buka: 'Yang bertanda tangan di bawah ini, Kepala Sekolah, menerangkan bahwa:', tutup: 'adalah benar mengajar di sekolah kami. Demikian surat keterangan ini dibuat untuk dipergunakan sebagaimana mestinya.' },
+  ijazah: { judul: 'SURAT PERNYATAAN KESALAHAN PENULISAN IJAZAH', isian: ['Nama pemilik ijazah', 'NISN', 'Nomor ijazah', 'Tahun lulus', 'Data yang salah', 'Tertulis', 'Seharusnya', 'Dasar dokumen (Akte/KK)'],
+    buka: 'Yang bertanda tangan di bawah ini menyatakan bahwa terdapat kesalahan penulisan pada ijazah berikut:', tutup: 'Demikian pernyataan ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.' }
+};
+const SuratDinas = () => {
+  const s = useSekolah(); const [j, setJ] = useState('sppd'); const [v, setV] = useState({}); const t = SURAT_DINAS[j];
+  return (
+    <div className="grid lg:grid-cols-3 gap-4">
+      <div className="bg-white border rounded-lg p-4 space-y-2 text-sm no-print">
+        <select value={j} onChange={(e) => { setJ(e.target.value); setV({}); }} className="border p-2 rounded w-full">{Object.keys(SURAT_DINAS).map((k) => <option key={k} value={k}>{SURAT_DINAS[k].judul}</option>)}</select>
+        {['Nomor surat', ...t.isian].map((f) => <input key={f} placeholder={f} value={v[f] || ''} onChange={(e) => setV({ ...v, [f]: e.target.value })} className="border p-2 rounded w-full" />)}
+        <button onClick={() => window.print()} className="bg-green-600 text-white rounded p-2 w-full font-bold">Cetak / Simpan PDF</button>
+      </div>
+      <div id="printable-a4-area" className="lg:col-span-2 bg-white border p-10 text-sm" style={{ fontFamily: 'Times New Roman, serif' }}>
+        <div className="text-center border-b-4 border-double border-black pb-2"><p>{s.namaYayasan}</p><p className="text-xl font-bold">{s.namaSekolah}</p><p className="text-xs">NPSN {s.npsn} — {s.alamat}</p></div>
+        <p className="text-center font-bold underline mt-5">{t.judul}</p><p className="text-center">Nomor: {v['Nomor surat'] || '…………'}</p>
+        <p className="mt-5 mb-2">{t.buka}</p>
+        <table><tbody>{t.isian.map((f) => <tr key={f}><td className="pr-4 align-top">{f}</td><td>: {v[f] || '…………………'}</td></tr>)}</tbody></table>
+        <p className="mt-3 text-justify">{t.tutup}</p>
+        <div className="mt-10 ml-auto w-64 text-center"><p>{s.kota}, {tanggalPanjang(useDB().hariIni)}</p><p>Kepala Sekolah,</p><div className="h-20"></div><p className="font-bold underline">{s.kepsek}</p><p>NIP. {s.nipKepsek}</p></div>
+      </div>
     </div>
   );
 };

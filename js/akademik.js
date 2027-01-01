@@ -979,7 +979,7 @@ const InputNilaiSiswa = () => {
       const tpAll = cptpRows.filter((c) => c.mapel === m.nama && (c.kelas === selectedKelas || (t > 0 && tingkatCPTP(c.kelas) === t)) && (!c.periode || c.periode === selectedPeriode));
       const tpKhusus = tpAll.filter((c) => c.periode);          // CP/TP khusus periode didahulukan
       const tp = (tpKhusus.length ? tpKhusus : tpAll).map((c) => c.deskripsi).join(' ');
-      return { id: m.id, mapel: m.nama, nilai: ada ? ada.nilai : '', capaian: ada ? ada.capaian : tp };
+      return { id: m.id, mapel: m.nama, nilai: ada ? ada.nilai : '', capaian: tp || (ada ? ada.capaian : '') };
     }));
   }, [selectedSiswa, selectedPeriode, selectedKelas, DB.rows('Mapel'), DB.rows('Nilai_Rapor'), DB.rows('CP_TP'), DB.rows('Pengampu_Mapel')]);
 
@@ -1084,7 +1084,7 @@ const InputNilaiSiswa = () => {
                     <input type="number" value={item.nilai} onChange={(e) => handleMapelChange(idx, 'nilai', e.target.value)} className="w-16 border p-1 rounded text-center font-bold"/>
                   </td>
                   <td className="p-2 border-b text-left">
-                    <input type="text" value={item.capaian} onChange={(e) => handleMapelChange(idx, 'capaian', e.target.value)} className="w-full border p-1 rounded text-xs"/>
+                    <input type="text" value={item.capaian} readOnly title="Otomatis dari Kelola CP/TP" className="w-full border p-1 rounded text-xs bg-gray-100 cursor-not-allowed"/>
                   </td>
                 </tr>
               ))}

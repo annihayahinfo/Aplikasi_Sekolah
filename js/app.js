@@ -29,6 +29,8 @@ const MENU = [
   { id: 'arsipberkas', label: 'Arsip Berkas Lulusan', ikon: 'fa-folder-open', judul: 'Arsip Berkas Lulusan (KK, Akte, Ijazah, SKL, Rapor)', Komponen: ArsipBerkasLulusan, peran: ['admin', 'kepsek', 'orangtua'], guruK6: true },
   { id: 'arsipinduk', label: 'Arsip Data Induk', ikon: 'fa-address-book', judul: 'Arsip Data Induk Siswa (Foto, KK, Akte, KTP, Ijazah & Rapor Sebelumnya)', Komponen: ArsipDataInduk, peran: ['admin', 'kepsek', 'guru'] },
   { id: 'arsiplulusan', label: 'Arsip & Cetak Ijazah', ikon: 'fa-graduation-cap', judul: 'Arsip Lulusan & Transkrip Ijazah', Komponen: ArsipLulusan, peran: ['admin', 'kepsek', 'orangtua'], guruK6: true },
+  { id: 'suratdinas', label: 'Surat Dinas', ikon: 'fa-envelope-open-text', judul: 'Surat Dinas', Komponen: SuratDinas, peran: PENGELOLA },
+  { id: 'arsipfoto', label: 'Arsip Foto Siswa', ikon: 'fa-images', judul: 'Arsip Foto Siswa', Komponen: ArsipFoto, peran: ['admin', 'kepsek', 'guru'] },
   { grup: 'Laporan', peran: PENGELOLA },
   { id: 'daftarsatu', label: 'Daftar I (Laporan Bulanan)', ikon: 'fa-file-invoice', judul: 'Daftar I — Laporan Bulanan Sekolah', Komponen: DaftarSatu, peran: PENGELOLA },
   { grup: 'Sistem', peran: PENGELOLA },
